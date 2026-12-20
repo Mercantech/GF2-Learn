@@ -6,48 +6,41 @@
 
 @if (Parts.Count > 0)
 {
-    <nav class="exercise-jumps" aria-label="Opgaver i kapitlet" data-enhance-nav="false">
-        <span class="step-counter">Opgave @(_active + 1) af @Parts.Count</span>
-        <div class="exercise-steps">
-            @foreach (var part in Parts)
-            {
-                var verified = _verified.Contains(part.PartIndex);
-                var number = part.PartIndex + 1;
-                var label = $"{number}. {part.Title}{(verified ? ", godkendt" : "")}";
-                <a href="@Link(part.PartIndex)" title="@label" aria-label="@label"
-                   class="@(verified ? "is-verified" : null)"
-                   aria-current="@(part.PartIndex == _active ? "step" : null)">
-                    @if (verified)
-                    {
-                        <UiIcon Name="check" />
-                    }
-                    else
-                    {
-                        @number
-                    }
-                </a>
-            }
-        </div>
-        <div class="exercise-mobile">
-            <label class="picker-label">
-                Opgave @(_active + 1) af @Parts.Count <UiIcon Name="chevron-down" />
-                <select class="exercise-picker" aria-label="Vælg opgave" value="@_active" @onchange="PickAsync">
-                    @foreach (var part in Parts)
-                    {
-                        <option value="@part.PartIndex">@($"{part.PartIndex + 1}. {part.Title}{(_verified.Contains(part.PartIndex) ? " (godkendt)" : "")}")</option>
-                    }
-                </select>
-            </label>
-            @if (_active > 0)
-            {
-                <a href="@Link(_active - 1)" aria-label="Forrige opgave"><UiIcon Name="chevron-left" /></a>
-            }
-            @if (_active < Parts.Count - 1)
-            {
-                <a href="@Link(_active + 1)" aria-label="Næste opgave"><UiIcon Name="chevron-right" /></a>
-            }
-        </div>
+    <nav class="exercise-jumps" aria-label="Skift opgave" data-enhance-nav="false">
+        @if (_active > 0)
+        {
+            <a class="step-back" href="@Link(_active - 1)" aria-label="Forrige opgave" title="Forrige opgave"><UiIcon Name="chevron-left" /></a>
+        }
+        else
+        {
+            <span class="step-start" aria-hidden="true"><UiIcon Name="chevron-left" /></span>
+        }
+        <label class="picker-label">
+            Opgave @(_active + 1) af @Parts.Count
+            <UiIcon Name="chevron-down" />
+            <select class="exercise-picker" aria-label="Vælg opgave" value="@_active" @onchange="PickAsync"
+                    title="@(_isGuest ? "Vælg opgave" : $"{_verified.Count} af {Parts.Count} godkendt")">
+                @foreach (var part in Parts)
+                {
+                    <option value="@part.PartIndex">@($"{part.PartIndex + 1}. {part.Title}{(_verified.Contains(part.PartIndex) ? " (godkendt)" : "")}")</option>
+                }
+            </select>
+        </label>
+        @if (_active + 1 < Parts.Count)
+        {
+            <a class="step-forward" href="@Link(_active + 1)" aria-label="Næste opgave" title="Næste opgave"><UiIcon Name="chevron-right" /></a>
+        }
+        else
+        {
+            <a href="@(NextHref ?? "/exercises")" class="step-forward next-chapter" title="@NextTitle">
+                @(NextHref is null ? "Alle kapitler" : "Næste kapitel") <UiIcon Name="arrow-right" />
+            </a>
+        }
     </nav>
+    @if (!_isGuest)
+    {
+        <span class="visually-hidden" role="status">@_verified.Count af @Parts.Count godkendt</span>
+    }
 
     @if (_unsaved.Any(index => index != _active))
     {
@@ -94,26 +87,6 @@
         </section>
     }
 
-    <nav class="exercise-pager" aria-label="Bladr mellem opgaver" data-enhance-nav="false">
-        @if (_active > 0)
-        {
-            <a class="step-back" href="@Link(_active - 1)"><UiIcon Name="arrow-left" /> Forrige</a>
-        }
-        @if (!_isGuest)
-        {
-            <span class="step-progress" role="status">@_verified.Count af @Parts.Count godkendt</span>
-        }
-        @if (_active + 1 < Parts.Count)
-        {
-            <a href="@Link(_active + 1)" class="step-forward">Næste opgave <UiIcon Name="arrow-right" /></a>
-        }
-        else
-        {
-            <a href="@(NextHref ?? "/exercises")" title="@NextTitle" class="step-forward">
-                @(NextHref is null ? "Alle kapitler" : "Næste kapitel") <UiIcon Name="arrow-right" />
-            </a>
-        }
-    </nav>
     @if (_active == Parts.Count - 1 && !string.IsNullOrWhiteSpace(Chapter.NotesHtml))
     {
         <div class="exercise-notes">@((MarkupString)Chapter.NotesHtml)</div>

@@ -23,7 +23,7 @@
                     EnableCtrlSave="true"
                     OnEditorReady="EditorReadyAsync"
                     OnCtrlSave="SaveAsync">
-    <ToolbarActions>
+    <ExtraTools>
         <button type="button"
                 class="playground-icon-btn"
                 disabled="@(!_editorReady || _formatting)"
@@ -40,6 +40,8 @@
             }
             <span class="playground-tool-label">Formatér</span>
         </button>
+    </ExtraTools>
+    <ToolbarActions>
         @if (!IsGuest)
         {
             <button type="button"

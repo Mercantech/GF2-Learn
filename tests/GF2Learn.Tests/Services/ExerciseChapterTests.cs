@@ -7,8 +7,7 @@ namespace GF2Learn.Tests.Services;
 
 public sealed class ExerciseChapterTests
 {
-    [Fact]
-    public void Published_chapters_keep_each_task_its_editor_feedback_and_Vatson_context_together()
+    private static ContentService LoadContent()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !Directory.Exists(Path.Combine(root.FullName, "content", "opgaver")))
@@ -16,7 +15,38 @@ public sealed class ExerciseChapterTests
         Assert.NotNull(root);
         var app = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { ContentRootPath = root.FullName });
         app.Configuration["ContentPath"] = Path.Combine(root.FullName, "content");
-        var content = new ContentService(app.Environment, app.Configuration);
+        return new ContentService(app.Environment, app.Configuration);
+    }
+
+    [Fact]
+    public void Editor_omits_git_steps_but_keeps_surrounding_notes_and_normal_markdown_unchanged()
+    {
+        const string source = """
+            Afprøv din kode.
+
+            :::git-step
+            branch: main
+            commit: "feat: opgaver"
+            :::
+
+            Sammenlign resultaterne.
+            """;
+        var preprocessor = new ContentPreprocessor(LoadContent());
+        var markdown = new MarkdownService(preprocessor);
+        var chapter = new ExercisePageBuilder(preprocessor).Build(source, md => markdown.ToHtml(md), html => html);
+
+        Assert.Contains("Afprøv din kode.", chapter.NotesHtml);
+        Assert.Contains("Sammenlign resultaterne.", chapter.NotesHtml);
+        Assert.DoesNotContain("Git-trin", chapter.NotesHtml);
+        Assert.DoesNotContain("main", chapter.NotesHtml);
+        Assert.DoesNotContain("feat: opgaver", chapter.NotesHtml);
+        Assert.Contains("Git-trin", markdown.ToHtml(source));
+    }
+
+    [Fact]
+    public void Published_chapters_keep_each_task_its_editor_feedback_and_Vatson_context_together()
+    {
+        var content = LoadContent();
         var preprocessor = new ContentPreprocessor(content);
         var builder = new ExercisePageBuilder(preprocessor);
         var markdown = new MarkdownService(preprocessor);
@@ -37,6 +67,7 @@ public sealed class ExerciseChapterTests
             Assert.Equal(chapter.Parts.Count, contexts.Count);
             Assert.Equal(chapter.Parts.Count, chapter.Parts.Select(p => p.Title).Distinct().Count());
             Assert.DoesNotContain(":::", chapter.NotesHtml);
+            Assert.DoesNotContain("git-step", chapter.NotesHtml);
             Assert.NotEmpty(item.RelatedPensum);
             Assert.All(item.RelatedPensum, slug => Assert.NotNull(content.GetCurriculum(slug)));
             for (int i = 0; i < chapter.Parts.Count; i++)

@@ -19,20 +19,29 @@
         @if (ShowRunToolbar)
         {
             <div class="playground-header-toolbar" role="group" aria-label="Kodeværktøjer">
-                <button type="button" class="playground-icon-btn"
-                        disabled="@(_running || !_monacoMounted)"
-                        title="@($"{ResetLabel} til startkoden. Fortryd i editoren med Ctrl+Z.")"
-                        aria-label="@ResetLabel" @onclick="ResetCodeAsync">
-                    <UiIcon Name="rotate-ccw" />
-                    <span class="playground-tool-label">@ResetLabel</span>
-                </button>
-                @if (ShowCopyButton)
+                @if (IsExercise)
                 {
-                    <button type="button" class="playground-icon-btn" title="Kopiér kode"
-                            aria-label="Kopiér kode" @onclick="CopyCodeAsync">
-                        <UiIcon Name="@(_copied ? "check" : "copy")" />
-                        <span class="playground-tool-label">@(_copied ? "Kopieret" : "Kopiér")</span>
-                    </button>
+                    <details class="exercise-more">
+                        <summary title="Flere kodeværktøjer" aria-label="Flere kodeværktøjer">
+                            @if (_copied)
+                            {
+                                <UiIcon Name="check" />
+                            }
+                            else
+                            {
+                                <span aria-hidden="true">•••</span>
+                            }
+                        </summary>
+                        <div>
+                            @EditorTools
+                            @ExtraTools
+                        </div>
+                    </details>
+                    <span class="visually-hidden" role="status">@(_copied ? "Koden er kopieret" : "")</span>
+                }
+                else
+                {
+                    @EditorTools
                 }
                 @ToolbarActions
                 @if (IsExercise && ShowOutputPanel && HasOutput)
@@ -72,6 +81,12 @@
 
     @if (ShowOutputPanel && (!IsExercise || HasOutput))
     {
+        @if (IsExercise)
+        {
+            <gf2-splitter class="exercise-splitter" role="separator" tabindex="0" hidden="@_consoleHidden"
+                          aria-label="Editorens størrelse" aria-controls="@($"{_editorId} {_editorId}-output")"
+                          title="Træk eller brug piletasterne. Dobbeltklik for at nulstille."></gf2-splitter>
+        }
         <div class="playground-output-panel" id="@($"{_editorId}-output")" hidden="@(IsExercise && _consoleHidden)" role="status" aria-atomic="true">
             <div class="playground-output-label">
                 <UiIcon Name="terminal" />
@@ -182,6 +197,7 @@
     [Parameter] public bool EnableCtrlSave { get; set; }
     [Parameter] public EventCallback OnCtrlSave { get; set; }
     [Parameter] public EventCallback OnEditorReady { get; set; }
+    [Parameter] public RenderFragment? ExtraTools { get; set; }
     [Parameter] public RenderFragment? ToolbarActions { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }
 
@@ -197,6 +213,24 @@
     private bool _matchedExample;
     private bool _showRunResult;
     private string? _lastRunCode;
+    private RenderFragment EditorTools => @<text>
+        <button type="button" class="playground-icon-btn"
+                disabled="@(_running || !_monacoMounted)"
+                title="@($"{ResetLabel} til startkoden. Fortryd i editoren med Ctrl+Z.")"
+                aria-label="@ResetLabel" @onclick="ResetCodeAsync">
+            <UiIcon Name="rotate-ccw" />
+            <span class="playground-tool-label">@ResetLabel</span>
+        </button>
+        @if (ShowCopyButton)
+        {
+            <button type="button" class="playground-icon-btn" title="Kopiér kode"
+                    aria-label="Kopiér kode" @onclick="CopyCodeAsync">
+                <UiIcon Name="@(_copied ? "check" : "copy")" />
+                <span class="playground-tool-label">@(_copied ? "Kopieret" : "Kopiér")</span>
+            </button>
+        }
+    </text>;
+
     private bool _consoleHidden;
     private bool HasOutput => _running || _hasRun || _error.Length > 0;
     private bool IsExercise => ExerciseTest is not null;

@@ -32,8 +32,11 @@ public sealed partial class ExercisePageBuilder(ContentPreprocessor preprocessor
 
             if (!Is(i, "exercise") || !Is(i + 1, "code-playground"))
             {
-                if (!Is(i, "related-pensum")) // Shown in the chapter header from front matter.
-                    notes?.AppendLine(before).AppendLine(match.Value);
+                // Keep surrounding notes. Git instructions belong outside the editor,
+                // and the chapter header already links to the related chapters.
+                notes?.AppendLine(before);
+                if (!Is(i, "related-pensum") && !Is(i, "git-step"))
+                    notes?.AppendLine(match.Value);
                 continue;
             }
 

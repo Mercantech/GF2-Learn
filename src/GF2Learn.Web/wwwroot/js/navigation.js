@@ -1,5 +1,5 @@
 (() => {
-  const panel = () => document.querySelector(".user-panel[open], .exercise-reading[open]");
+  const panel = () => document.querySelector(".user-panel[open], .exercise-reading[open], .exercise-more[open]");
   const dialog = () => document.querySelector("#course-search");
   const normalize = value => value.toLocaleLowerCase("da").replaceAll("æ", "ae").replaceAll("ø", "oe").replaceAll("å", "aa");
 
@@ -41,7 +41,10 @@
   document.addEventListener("click", event => {
     const target = event.target;
     const menu = panel();
-    if (menu && (!menu.contains(target) || target.closest("a"))) menu.open = false;
+    if (menu && (!menu.contains(target) || target.closest("a, .exercise-more button"))) {
+      menu.open = false;
+      if (menu.contains(target)) menu.querySelector("summary").focus({ preventScroll: true });
+    }
     if (target.closest("[data-search-open]")) showSearch();
     if (target.closest("[data-search-close], #search-results a")) dialog().close();
     if (target.matches("#course-search")) {

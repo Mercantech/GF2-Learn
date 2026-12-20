@@ -205,12 +205,134 @@
     release: release
   };
 
+  // Only device preferences live here. Code and progress have their own storage.
+  const layout = { focus: false, x: 69, y: 64 };
+  const limits = {
+    x: { min: 32, max: 78, initial: layout.x },
+    y: { min: 36, max: 74, initial: layout.y }
+  };
+  const layoutKey = "gf2.exercise.layout.";
+
+  function remember(key) {
+    try { localStorage.setItem(layoutKey + key, String(layout[key])); }
+    catch { /* The in-memory choice still applies to every task on this page. */ }
+  }
+
+  function applySplit(studio, axis, percent) {
+    const { min, max } = limits[axis];
+    const value = Math.max(min, Math.min(max, Math.round(percent * 10) / 10));
+    layout[axis] = value;
+    studio.style.setProperty("--editor-" + axis, value + "fr");
+    studio.style.setProperty("--console-" + axis, (100 - value).toFixed(1) + "fr");
+  }
+
+  function applyFocus(studio, focus) {
+    studio.classList.toggle("is-focused", layout.focus);
+    focus.setAttribute("aria-pressed", String(layout.focus));
+    focus.title = layout.focus ? "Afslut fokus" : "Fokusvisning";
+  }
+
+  function restoreLayout(studio, focus) {
+    try {
+      layout.focus = localStorage.getItem(layoutKey + "focus") === "true";
+      for (const axis of ["x", "y"]) {
+        const saved = Number(localStorage.getItem(layoutKey + axis));
+        const { min, max, initial } = limits[axis];
+        layout[axis] = saved >= min && saved <= max ? saved : initial;
+      }
+    } catch { /* Storage may be disabled. */ }
+    applyFocus(studio, focus);
+    applySplit(studio, "x", layout.x);
+    applySplit(studio, "y", layout.y);
+  }
+
+  // Blazor mounts a separator only after a run. Let grid choose the orientation
+  // and update the existing Monaco host without re-creating it during a drag.
+  class ExerciseSplitter extends HTMLElement {
+    connectedCallback() {
+      this.studio = this.closest(".exercise-studio");
+      this.observer = new ResizeObserver(() => this.describe());
+      this.observer.observe(this);
+      this.onpointerdown = event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        this.focus({ preventScroll: true });
+        this.setPointerCapture(event.pointerId);
+        const axis = this.axis;
+        const size = axis === "x" ? "offsetWidth" : "offsetHeight";
+        this.drag = {
+          id: event.pointerId, axis, value: layout[axis],
+          start: axis === "x" ? event.clientX : event.clientY,
+          length: this.previousElementSibling[size] + this.nextElementSibling[size]
+        };
+        this.classList.add("is-resizing");
+      };
+      this.onpointermove = event => {
+        if (event.pointerId !== this.drag?.id) return;
+        const { axis, value, start, length } = this.drag;
+        const position = axis === "x" ? event.clientX : event.clientY;
+        this.resize(axis, value + (position - start) * 100 / length);
+      };
+      this.onlostpointercapture = event => {
+        if (event.pointerId !== this.drag?.id) return;
+        remember(this.drag.axis);
+        this.drag = null;
+        this.classList.remove("is-resizing");
+      };
+      this.ondblclick = () => this.resize(this.axis, limits[this.axis].initial);
+      this.onkeydown = event => {
+        const axis = this.axis;
+        const step = event.shiftKey ? 10 : 2;
+        const { min, max } = limits[axis];
+        const keys = {
+          [axis === "x" ? "ArrowLeft" : "ArrowUp"]: layout[axis] - step,
+          [axis === "x" ? "ArrowRight" : "ArrowDown"]: layout[axis] + step,
+          Home: min, End: max
+        };
+        if (!Object.hasOwn(keys, event.key)) return;
+        event.preventDefault();
+        this.resize(axis, keys[event.key]);
+      };
+    }
+
+    disconnectedCallback() {
+      this.observer.disconnect();
+    }
+
+    get axis() {
+      return this.offsetHeight > this.offsetWidth ? "x" : "y";
+    }
+
+    resize(axis, value) {
+      applySplit(this.studio, axis, value);
+      this.describeValue(axis);
+      if (!this.drag) remember(axis);
+    }
+
+    describe() {
+      if (!this.offsetWidth) return;
+      const axis = this.axis;
+      this.setAttribute("aria-orientation", axis === "x" ? "vertical" : "horizontal");
+      this.setAttribute("aria-valuemin", limits[axis].min);
+      this.setAttribute("aria-valuemax", limits[axis].max);
+      this.describeValue(axis);
+    }
+
+    describeValue(axis) {
+      this.setAttribute("aria-valuenow", layout[axis]);
+      this.setAttribute("aria-valuetext", Math.round(layout[axis]) + " % til editoren");
+    }
+  }
+  customElements.define("gf2-splitter", ExerciseSplitter);
+
   function initWorkspace() {
     const studio = document.querySelector(".exercise-studio");
     const drawer = studio?.querySelector("#exercise-drawer");
     const open = studio?.querySelector(".exercise-drawer-toggle");
     const focus = studio?.querySelector(".exercise-focus-toggle");
-    if (!drawer || !open || !focus || open.dataset.wired) return;
+    if (!drawer || !open || !focus) return;
+    restoreLayout(studio, focus);
+    if (open.dataset.wired) return;
     open.dataset.wired = "true";
 
     open.addEventListener("click", () => {
@@ -243,9 +365,9 @@
       open.focus({ preventScroll: true });
     });
     focus.addEventListener("click", () => {
-      const active = studio.classList.toggle("is-focused");
-      focus.setAttribute("aria-pressed", String(active));
-      focus.title = active ? "Afslut fokus" : "Fokusvisning";
+      layout.focus = !layout.focus;
+      applyFocus(studio, focus);
+      remember("focus");
     });
   }
 
@@ -260,5 +382,6 @@
     boot();
   }
 
+  global.addEventListener("pageshow", event => { if (event.persisted) initWorkspace(); });
   global.addEventListener("gf2-enhanced-nav", boot);
 })(window);

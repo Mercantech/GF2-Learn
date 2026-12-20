@@ -216,39 +216,11 @@
 }
 .exercise-reading a { justify-content: space-between; }
 .exercise-content { container: steps / inline-size; }
-.exercise-jumps, .exercise-steps, .exercise-brief, .exercise-approved, .exercise-pager,
-.exercise-pager a, .exercise-tip-toggle, .run-state {
+.exercise-brief, .exercise-approved, .exercise-tip-toggle, .run-state {
   display: flex;
   gap: .5rem;
   align-items: center;
 }
-.exercise-jumps {
-  scroll-margin-top: calc(var(--header-h) + 1.25rem);
-  gap: 1rem;
-  padding-bottom: 1.1rem;
-  border-bottom: 1px solid var(--border);
-  font-size: .875rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.exercise-steps { gap: .3rem; flex-wrap: wrap; }
-.exercise-jumps a {
-  display: grid;
-  place-items: center;
-  width: 2.2rem;
-  min-height: 2.2rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  text-decoration: none;
-  line-height: 1;
-}
-.exercise-jumps .is-verified { color: var(--success); background: var(--accent-glow); }
-.exercise-jumps a:hover { border-color: var(--accent); color: var(--accent); }
-.exercise-jumps a[aria-current] { background: var(--accent); color: var(--btn-primary-fg); border-color: transparent; }
-.exercise-mobile { display: none; }
 .exercise-content .exercise-part {
   padding: 0;
   margin: 1.2rem 0 0;
@@ -286,25 +258,6 @@
 .exercise-part .solution { border: 0; background: none; padding: 0; margin: .5rem 0; }
 .exercise-part .solution summary { font-size: .9rem; color: var(--text-muted); padding: .65rem .1rem; width: fit-content; }
 .exercise-part .solution summary:hover { color: var(--link); }
-.exercise-pager {
-  gap: .5rem;
-  border-top: 1px solid var(--border);
-  padding-top: 1rem;
-  flex-wrap: wrap;
-  font-size: .9rem;
-  font-weight: 600;
-}
-.exercise-pager a { min-height: 2.65rem; border-radius: var(--radius-sm); text-decoration: none; }
-.exercise-pager .step-back { color: var(--text-muted); }
-.exercise-pager .step-back:hover { color: var(--link); }
-.step-progress { margin-inline-start: auto; font-size: .825rem; font-weight: 500; color: var(--text-muted); }
-.exercise-pager .step-forward {
-  margin-left: auto;
-  color: var(--link);
-  padding: .5rem 1rem;
-  border: 1px solid var(--border-strong);
-}
-.exercise-pager .step-forward:hover { background: var(--accent-glow); border-color: var(--accent); }
 .run-state { margin-left: auto; color: var(--text-muted); font-weight: 500; }
 .run-match { color: var(--success); }
 .exercise-ide-playground .playground-output-panel { line-height: 1.5; }
@@ -322,33 +275,9 @@
 .playground-output-panel .run-problem { color: var(--danger); margin: .4rem 0; font-weight: 600; }
 .run-diagnostic summary { color: var(--text-muted); font-size: .875rem; cursor: pointer; margin-bottom: .35rem; }
 .exercise-ide-playground pre.playground-output { white-space: pre-wrap; overflow-wrap: anywhere; }
-@container steps (max-width: 48rem) {
-  .exercise-steps, .step-counter { display: none; }
-  .exercise-mobile { display: flex; width: 100%; gap: .5rem; }
-  .exercise-mobile a { width: 2.7rem; }
-  .picker-label {
-    position: relative;
-    display: flex;
-    gap: .6rem;
-    flex: 1;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 2.7rem;
-    color: var(--text);
-    background-color: var(--bg-card);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong);
-    padding: .35rem .7rem;
-  }
-  .picker-label:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .exercise-picker { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
-}
 @container steps (max-width: 28rem) {
-  .exercise-pager .step-forward { padding-inline: .7rem; }
-  .step-progress { order: 2; width: 100%; text-align: center; }
   .section-article .markdown-body .exercise-brief h2 { font-size: 1.125rem; }
   .exercise-content .exercise-part { margin-top: .9rem; }
-  .exercise-jumps { padding-bottom: .9rem; }
   .exercise-task { margin-bottom: .85rem; }
   .exercise-content .exercise-ide-footer { padding: .45rem .65rem; }
 }

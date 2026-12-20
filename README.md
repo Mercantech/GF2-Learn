@@ -29,7 +29,9 @@ Tryk **Ctrl+K** eller **⌘+K** for at søge på tværs af de tre sektioner. Bru
 
 Filtre og søgeord på oversigtssider følger med, når du deler adressen. Forsidens **Senest åbnet** husker den seneste indholdsside i den aktuelle fane. Det er en genvej til siden og siger intet om, hvor meget du har gennemført.
 
-På en opgaveside åbner **Kapitler** sidemenuen. Luk den med Escape, krydset eller et klik udenfor. **Fokus** skjuler topmenuen og sidefoden. Efter en kørsel kan du vise eller skjule resultatet med **Konsol** uden at køre koden igen.
+På en opgaveside åbner **Kapitler** sidemenuen. Luk den med Escape, krydset eller et klik udenfor. Brug pilene eller opgavevælgeren til at skifte opgave. **Fokus** skjuler topmenuen og sidefoden. Under **•••** kan du nulstille, kopiere og formatere koden.
+
+Efter en kørsel kan du trække i skillelinjen mellem editor og konsol eller markere den med Tab og bruge piletasterne. Dobbeltklik gendanner standardstørrelsen. **Konsol** skjuler eller viser resultatet uden en ny kørsel. Browseren husker fokusvisningen og størrelsen på tværs af opgaver og kapitler. Visning ved siden af hinanden og visning over hinanden har hver sin indstilling.
 
 ## Mine data
 
