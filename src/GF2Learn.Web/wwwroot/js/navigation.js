@@ -98,6 +98,11 @@
     } catch { /* Private browsing can disable session storage. */ }
   }
 
-  window.addEventListener("pageshow", rememberLesson);
+  // The catalogue is already rendered. A slow embedded video can delay pageshow
+  // until after the student has navigated away from the lesson.
+  rememberLesson();
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) rememberLesson();
+  });
   window.addEventListener("gf2-enhanced-nav", rememberLesson);
 })();
