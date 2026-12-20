@@ -29,6 +29,8 @@ Tryk **Ctrl+K** eller **⌘+K** for at søge på tværs af de tre sektioner. Bru
 
 Filtre og søgeord på oversigtssider følger med, når du deler adressen. Forsidens **Senest åbnet** husker den seneste indholdsside i den aktuelle fane. Det er en genvej til siden og siger intet om, hvor meget du har gennemført.
 
+På en opgaveside åbner **Kapitler** sidemenuen. Luk den med Escape, krydset eller et klik udenfor. **Fokus** skjuler topmenuen og sidefoden. Efter en kørsel kan du vise eller skjule resultatet med **Konsol** uden at køre koden igen.
+
 ## Mine data
 
 Efter login kan du åbne [Mine data](https://learn.gf2.dk/profile/data) fra profilmenuen. Vælg et nøgletal for at se de tilhørende opgaver, quizsvar eller læste kapitler.

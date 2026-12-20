@@ -415,6 +415,12 @@ window.gf2Playground = {
     var opts = this.editorOptions[elementId];
     if (!editor || !host || !opts) return;
 
+    // The full exercise workspace allocates the remaining viewport to Monaco.
+    // Its automaticLayout observer tracks the console and focus-mode changes.
+    if (host.closest(".exercise-studio .exercise-ide-playground")) {
+      host.dataset.editorReady = "1";
+      return;
+    }
     var monaco = window.monaco;
     var lineHeight = editor.getOption(monaco.editor.EditorOption.lineHeight);
     var pad = opts.paddingTop + opts.paddingBottom;

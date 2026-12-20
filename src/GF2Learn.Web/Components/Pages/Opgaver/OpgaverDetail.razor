@@ -16,12 +16,15 @@ else
 {
     <SectionShell Section="ContentSectionType.Exercises" Title="Opgaver" Current="Item">
         <header class="page-header exercise-heading">
-            <p class="breadcrumb"><a href="/exercises">Opgaver</a> <UiIcon Name="chevron-right" /> Kapitel @NavigationService.ChapterNumber(Item)</p>
-            <h1>@NavigationService.DisplayTitle(Item)</h1>
+            <button type="button" class="exercise-drawer-toggle" aria-label="Åbn kapitler" aria-expanded="false"
+                    aria-haspopup="dialog" aria-controls="exercise-drawer" title="Åbn kapitler">
+                <UiIcon Name="panel-left" /><span>Kapitler</span>
+            </button>
+            <h1><span class="exercise-chapter"><span class="visually-hidden">Kapitel </span>@NavigationService.ChapterNumber(Item).ToString("D2")</span>@NavigationService.DisplayTitle(Item)</h1>
             @if (Item.RelatedPensum.Count > 0)
             {
                 <details class="exercise-reading">
-                    <summary><UiIcon Name="book-open" /> Pensum <UiIcon Name="chevron-down" /></summary>
+                    <summary aria-label="Pensum" title="Pensum"><UiIcon Name="book-open" /><span>Pensum</span><UiIcon Name="chevron-down" /></summary>
                     <div>
                         @foreach (var slug in Item.RelatedPensum)
                         {
@@ -33,6 +36,10 @@ else
                     </div>
                 </details>
             }
+            <button type="button" class="exercise-focus-toggle" aria-pressed="false" title="Fokusvisning" aria-label="Fokusvisning">
+                <span class="enter-focus"><UiIcon Name="maximize" /> <span>Fokus</span></span>
+                <span class="leave-focus"><UiIcon Name="minimize" /> <span>Afslut fokus</span></span>
+            </button>
         </header>
         <div class="exercise-page @(HasInteractiveEditors ? "exercise-page--pending" : null)"
              data-content-slug="@Slug"

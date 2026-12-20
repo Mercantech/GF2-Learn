@@ -1,8 +1,23 @@
 ﻿@using GF2Learn.Web.Models
 @inject NavigationService NavService
 
-<div class="section-page">
-    <Sidebar Nav="_nav" Title="@Title" Current="Current" IndexHref="@IndexHref" />
+<div class="section-page @(Section == ContentSectionType.Exercises ? "exercise-studio" : null)">
+    @if (Section == ContentSectionType.Exercises)
+    {
+        <dialog id="exercise-drawer" aria-labelledby="exercise-drawer-title">
+            <div class="exercise-drawer-head">
+                <h2 id="exercise-drawer-title">Kapitler</h2>
+                <button class="exercise-drawer-close" type="button" aria-label="Luk kapitler" autofocus>
+                    <UiIcon Name="x" />
+                </button>
+            </div>
+            <Sidebar Nav="_nav" Title="Alle opgaver" Current="Current" IndexHref="@IndexHref" />
+        </dialog>
+    }
+    else
+    {
+        <Sidebar Nav="_nav" Title="@Title" Current="Current" IndexHref="@IndexHref" />
+    }
     <article class="section-article">
         @ChildContent
         @if (Section == ContentSectionType.Curriculum && _position >= 0)

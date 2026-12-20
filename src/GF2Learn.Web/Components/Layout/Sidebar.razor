@@ -8,9 +8,12 @@
 }
 
 <aside class="sidebar">
-    <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="chapter-links" hidden>
-        <UiIcon Name="list" /> @Title <UiIcon Name="chevron-down" />
-    </button>
+    @if (Nav.Section != ContentSectionType.Exercises)
+    {
+        <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="chapter-links" hidden>
+            <UiIcon Name="list" /> @Title <UiIcon Name="chevron-down" />
+        </button>
+    }
     <nav id="chapter-links" aria-label="@Title">
     <a class="sidebar-title" href="@IndexHref" data-enhance-nav="@(Nav.Section == ContentSectionType.Projects ? null : "false")">
         <UiIcon Name="arrow-left" /> @Title

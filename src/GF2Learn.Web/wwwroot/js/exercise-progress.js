@@ -77,7 +77,8 @@
     if (!pending.size || event.defaultPrevented || event.button || event.ctrlKey ||
       event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest("a[href]");
-    if (!link || link.target || link.hasAttribute("download") || link.origin !== location.origin ||
+    if (!link || link.matches('#exercise-drawer [aria-current="page"]') ||
+      link.target || link.hasAttribute("download") || link.origin !== location.origin ||
       (link.pathname === location.pathname && link.search === location.search && link.hash)) return;
     event.preventDefault();
     const destination = link.href;

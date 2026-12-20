@@ -35,6 +35,15 @@
                     </button>
                 }
                 @ToolbarActions
+                @if (IsExercise && ShowOutputPanel && HasOutput)
+                {
+                    <button class="playground-icon-btn exercise-console-toggle" type="button"
+                            title="@(_consoleHidden ? "Vis konsol" : "Skjul konsol")" aria-label="Konsol"
+                            aria-expanded="@(_consoleHidden ? "false" : "true")" aria-controls="@($"{_editorId}-output")"
+                            @onclick="() => _consoleHidden = !_consoleHidden">
+                        <UiIcon Name="terminal" /><span class="playground-tool-label">Konsol</span>
+                    </button>
+                }
                 <button type="button" class="playground-icon-btn playground-icon-btn-run"
                         disabled="@(_running || !_monacoMounted)"
                         title="@($"{RunLabel} (Ctrl+Enter)")" aria-keyshortcuts="Control+Enter Meta+Enter"
@@ -61,9 +70,9 @@
          class="playground-editor-host @EditorHostClass @(_monacoMounted ? "playground-editor-host-ready" : "playground-editor-host-loading")"
          data-pending-code="@_pendingCodeAttr"></div>
 
-    @if (ShowOutputPanel && (!IsExercise || _running || _hasRun || _error.Length > 0))
+    @if (ShowOutputPanel && (!IsExercise || HasOutput))
     {
-        <div class="playground-output-panel" role="status" aria-atomic="true">
+        <div class="playground-output-panel" id="@($"{_editorId}-output")" hidden="@(IsExercise && _consoleHidden)" role="status" aria-atomic="true">
             <div class="playground-output-label">
                 <UiIcon Name="terminal" />
                 <span>Konsol</span>
@@ -188,6 +197,8 @@
     private bool _matchedExample;
     private bool _showRunResult;
     private string? _lastRunCode;
+    private bool _consoleHidden;
+    private bool HasOutput => _running || _hasRun || _error.Length > 0;
     private bool IsExercise => ExerciseTest is not null;
     public string? ConsoleFor(string code) => code == _lastRunCode ? LastConsoleOutput : null;
 
@@ -504,6 +515,7 @@
             return;
 
         var code = await GetCodeAsync();
+        _consoleHidden = false;
         _running = true;
         _stale = _hasRun = false;
         _lastRunCode = code;

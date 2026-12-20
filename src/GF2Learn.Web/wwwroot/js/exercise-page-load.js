@@ -205,7 +205,52 @@
     release: release
   };
 
+  function initWorkspace() {
+    const studio = document.querySelector(".exercise-studio");
+    const drawer = studio?.querySelector("#exercise-drawer");
+    const open = studio?.querySelector(".exercise-drawer-toggle");
+    const focus = studio?.querySelector(".exercise-focus-toggle");
+    if (!drawer || !open || !focus || open.dataset.wired) return;
+    open.dataset.wired = "true";
+
+    open.addEventListener("click", () => {
+      studio.querySelector(".exercise-reading")?.removeAttribute("open");
+      drawer.showModal();
+      open.setAttribute("aria-expanded", "true");
+      const nav = drawer.querySelector("nav");
+      const current = nav?.querySelector('[aria-current="page"]');
+      if (current) {
+        const offset = current.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+        if (offset < 0 || offset + current.offsetHeight > nav.clientHeight)
+          nav.scrollTop += offset - (nav.clientHeight - current.offsetHeight) / 2;
+      }
+    });
+    drawer.querySelector(".exercise-drawer-close").addEventListener("click", () => drawer.close());
+    // Avoid dismissing the drawer when a drag starts inside it.
+    const outside = event => event.target === drawer && event.clientX >= drawer.getBoundingClientRect().right;
+    let onBackdrop = false;
+    drawer.addEventListener("pointerdown", event => { onBackdrop = outside(event); });
+    drawer.addEventListener("click", event => {
+      if (onBackdrop && outside(event)) drawer.close();
+      const current = event.target.closest('a[aria-current="page"]');
+      if (current && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        drawer.close();
+      }
+    });
+    drawer.addEventListener("close", () => {
+      open.setAttribute("aria-expanded", "false");
+      open.focus({ preventScroll: true });
+    });
+    focus.addEventListener("click", () => {
+      const active = studio.classList.toggle("is-focused");
+      focus.setAttribute("aria-pressed", String(active));
+      focus.title = active ? "Afslut fokus" : "Fokusvisning";
+    });
+  }
+
   function boot() {
+    initWorkspace();
     startWatching();
   }
 
@@ -215,5 +260,5 @@
     boot();
   }
 
-  document.addEventListener("gf2-enhanced-nav", boot);
+  global.addEventListener("gf2-enhanced-nav", boot);
 })(window);

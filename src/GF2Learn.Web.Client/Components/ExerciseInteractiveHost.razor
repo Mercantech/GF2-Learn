@@ -77,6 +77,10 @@
                 }
             </div>
             <div class="exercise-task">@((MarkupString)part.TaskHtml)</div>
+            @if (part.SolutionHtml.Length > 0)
+            {
+                @((MarkupString)part.SolutionHtml)
+            }
             <ExercisePartEditor ContentSlug="@ContentSlug"
                                 PartIndex="@index"
                                 InitialCode="@part.Code"
@@ -87,10 +91,6 @@
                                 SavedPart="@(SavedParts.FirstOrDefault(p => p.PartIndex == index))"
                                 OnSaveFailed="failed => SaveFailed(index, failed)"
                                 OnVerified="() => HandleVerifiedAsync(index)" />
-            @if (part.SolutionHtml.Length > 0)
-            {
-                @((MarkupString)part.SolutionHtml)
-            }
         </section>
     }
 

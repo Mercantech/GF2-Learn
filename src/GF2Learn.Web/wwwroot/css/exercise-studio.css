@@ -1,0 +1,245 @@
+/* The workspace uses the full viewport. Keep the reading and project layouts independent. */
+.app-shell:has(.exercise-studio) {
+  --studio-gutter: clamp(1rem, 2.2vw, 2.5rem);
+}
+.app-shell:has(.exercise-studio) .site-header-inner { width: calc(100% - 2 * var(--studio-gutter)); }
+.app-shell:has(.exercise-studio.is-focused) { --header-h: 0px; }
+.app-shell:has(.exercise-studio.is-focused) > :is(.site-header:not(:has(dialog[open])), .site-footer) { display: none; }
+html:has(.exercise-studio.is-focused) { scroll-padding-block-start: 0; }
+
+.section-page.exercise-studio {
+  display: flex;
+  padding: .85rem var(--studio-gutter) 1rem;
+  max-width: none;
+}
+.exercise-studio :is(.section-article, .exercise-page[data-exercise-interactive], .exercise-page-body) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+}
+
+/* Chapter tools stay available even when the global navigation is hidden. */
+.exercise-studio .exercise-heading {
+  display: flex;
+  gap: .75rem;
+  margin: 0 0 .75rem;
+  padding: 0;
+  border: none;
+}
+.exercise-studio .exercise-heading h1 {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  margin: 0 auto 0 0;
+  font-size: 1.3rem;
+  letter-spacing: -.025em;
+  text-wrap: initial;
+}
+.exercise-chapter {
+  font: 600 .9rem var(--font-mono);
+  color: var(--text-dim);
+}
+.exercise-drawer-toggle, .exercise-focus-toggle, .exercise-drawer-close,
+.exercise-focus-toggle > span, .exercise-studio .exercise-reading summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: .5rem;
+}
+.exercise-drawer-toggle, .exercise-focus-toggle, .exercise-drawer-close,
+.exercise-studio .exercise-reading summary {
+  padding: .5rem .75rem;
+  min-height: 2.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: 600 .875rem/1.3 var(--font-sans);
+}
+.exercise-drawer-toggle {
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  margin-right: .4rem;
+}
+.exercise-studio .exercise-reading { display: flex; }
+.exercise-studio .exercise-reading > div { z-index: 25; }
+.exercise-studio .exercise-reading[open] summary, .exercise-studio .exercise-reading summary:hover,
+.exercise-studio .exercise-heading button:hover, .exercise-drawer-close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.exercise-focus-toggle[aria-pressed=true] { background: var(--accent-glow); color: var(--link); }
+.exercise-focus-toggle[aria-pressed=false] .leave-focus,
+.exercise-focus-toggle[aria-pressed=true] .enter-focus { display: none; }
+
+/* A native modal keeps the page and the mounted editors inert while browsing chapters. */
+html:has(#exercise-drawer[open]) { overflow: hidden; }
+#exercise-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  width: min(22rem, 100vw - 3.25rem);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg-sidebar);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+#exercise-drawer[open] { display: flex; flex-direction: column; }
+#exercise-drawer::backdrop { background: var(--shade); }
+.exercise-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .8rem 1rem .8rem 1.3rem;
+  border-bottom: 1px solid var(--border);
+}
+.exercise-drawer-head h2 { font-size: 1.2rem; margin: 0; }
+.exercise-drawer-close { width: 2.65rem; min-height: 2.65rem; }
+#exercise-drawer .sidebar {
+  position: static;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+}
+#exercise-drawer nav {
+  height: 100%;
+  max-height: none;
+  border: 0;
+  padding: .7rem .75rem 2rem;
+}
+#exercise-drawer .sidebar-title { color: var(--link); font-size: .9rem; }
+#exercise-drawer .sidebar-link { min-height: 2.75rem; font-size: .9rem; }
+#exercise-drawer .sidebar-group-title { color: var(--text-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  #exercise-drawer[open] { animation: chapters-in .18s ease-out; }
+  @keyframes chapters-in { from { transform: translateX(-100%); } }
+}
+
+/* Put steps and paging on a single row. The problem and editor share the remaining height. */
+.exercise-studio [data-exercise-interactive] .exercise-content {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr auto;
+  min-width: 0;
+}
+.exercise-studio .exercise-jumps, .exercise-studio .exercise-pager {
+  padding: .55rem 0;
+  margin: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.exercise-studio .exercise-jumps { grid-area: 1 / 1; }
+.exercise-studio .exercise-pager { grid-area: 1 / 2; padding-left: 1rem; gap: .85rem; }
+.exercise-studio .exercise-pager a { min-height: 2.35rem; font-size: .875rem; }
+.exercise-studio .step-forward { padding-block: .35rem; }
+.exercise-studio .step-counter { white-space: nowrap; }
+.exercise-studio .exercise-unsaved { grid-area: 2 / 1 / 3 / -1; }
+.exercise-studio .exercise-notes { grid-area: 4 / 1 / 5 / -1; }
+.exercise-studio .exercise-part-ide {
+  grid-area: 3 / 1 / 4 / -1;
+  min-width: 0;
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  margin: 1rem 0 0;
+}
+.exercise-studio .exercise-brief { grid-area: 1 / 1; }
+.exercise-studio .exercise-task {
+  grid-area: 2 / 1 / 3 / -1;
+  margin: .25rem 0 .9rem;
+  max-width: 100ch;
+  line-height: 1.55;
+}
+.exercise-studio .exercise-task > :last-child { margin-bottom: 0; }
+.exercise-studio .exercise-part .solution { grid-area: 3 / 1; margin: 0; min-width: 0; }
+.exercise-studio .exercise-part .solution summary { padding: .15rem 0; font-size: .85rem; font-weight: 600; }
+.exercise-studio .solution .code-block { margin: 0 0 1rem; }
+.exercise-studio .solution .code-block pre { max-height: 30dvh; overflow: auto; }
+@media (min-width: 48.01rem) {
+  .exercise-studio .exercise-part:has(.solution) .exercise-brief { padding-right: 11rem; }
+  .exercise-studio .exercise-part .solution summary { position: absolute; top: 0; right: 0; }
+}
+
+/* Monaco has its own scrolling and ResizeObserver. Keeping it mounted preserves undo and selection. */
+.exercise-studio .exercise-ide-playground {
+  grid-area: 4 / 1 / 5 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(17rem, 1fr) auto auto;
+  min-width: 0;
+}
+.exercise-ide-playground > .playground-header { grid-area: 1 / 1 / 2 / -1; }
+.exercise-ide-playground > .playground-copy-error { grid-area: 2 / 1 / 3 / -1; }
+.exercise-studio .playground-editor-host-exercise {
+  grid-area: 3 / 1;
+  contain: size;
+  min-width: 0;
+  min-height: 0;
+}
+.exercise-ide-playground > .playground-output-panel { grid-area: 4 / 1 / 5 / -1; min-width: 0; }
+.exercise-ide-playground > .playground-footer { grid-area: 5 / 1 / 6 / -1; min-width: 0; }
+.exercise-ide-playground .exercise-console-toggle[aria-expanded=true] {
+  background: var(--accent-glow);
+  color: var(--link);
+}
+@container editor (min-width: 58rem) {
+  .exercise-ide-playground > .playground-output-panel {
+    grid-area: 3 / 2;
+    width: clamp(20rem, 31cqw, 35rem);
+    border-top: none;
+    border-left: 1px solid var(--border);
+    contain: size;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 68rem) {
+  .exercise-studio .step-progress { display: none; }
+  .exercise-studio .exercise-steps { gap: .225rem; }
+  .exercise-studio .exercise-steps a { width: 2rem; }
+}
+@media (max-width: 54rem) {
+  .exercise-studio .exercise-jumps { grid-column: 1 / -1; }
+  .exercise-studio .exercise-steps a { width: 2.2rem; }
+  .exercise-studio .exercise-pager { grid-area: 4 / 1 / 5 / -1; padding: .75rem 0 0; border: 0; }
+  .exercise-studio .exercise-notes { grid-row: 5; }
+  .exercise-studio .exercise-ide-playground { grid-template-rows: auto auto minmax(16rem, 1fr) auto auto; }
+}
+@media (max-width: 48rem) {
+  .section-page.exercise-studio { padding-top: .5rem; }
+  .exercise-studio .exercise-heading { margin-bottom: .5rem; gap: .4rem; }
+  .exercise-drawer-toggle, .exercise-focus-toggle, .exercise-studio .exercise-reading summary {
+    padding: .5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .exercise-drawer-toggle span, .exercise-focus-toggle > span > span,
+  .exercise-studio .exercise-reading summary :is(span, svg:last-child) { display: none; }
+  .exercise-studio .exercise-heading h1 { font-size: 1.05rem; gap: .4rem; }
+  .exercise-studio .exercise-chapter { font-size: .8rem; }
+  .exercise-studio .exercise-brief { grid-column: 1 / -1; }
+  .exercise-studio .exercise-part .solution { margin: -.25rem 0 .5rem; }
+  .exercise-studio .exercise-part .solution summary { padding: .4rem 0; }
+  .exercise-studio .exercise-task { font-size: .95rem; margin-bottom: .6rem; }
+  .exercise-studio .exercise-part-ide { margin-top: .85rem; }
+}
+@media (max-width: 26rem) {
+  .app-shell:has(.exercise-studio) { --studio-gutter: .75rem; }
+  .exercise-studio .exercise-chapter { display: none; }
+  .exercise-studio .exercise-drawer-toggle { margin-right: 0; }
+  .exercise-studio .playground-header-toolbar .playground-icon-btn { padding-inline: .4rem; }
+  .exercise-studio .playground-header-toolbar .playground-icon-btn-save { padding-inline: .3rem; }
+}
