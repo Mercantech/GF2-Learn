@@ -9,6 +9,8 @@ namespace GF2Learn.Web.Client.Services;
 /// </summary>
 public static class PlaygroundSourceBuilder
 {
+    internal const string EditorPath = "Opgave.cs";
+
     public sealed record PreparedCode(
         string ExecutableCode,
         IReadOnlyList<string> StdinLines,
@@ -18,20 +20,20 @@ public static class PlaygroundSourceBuilder
 
     public sealed record SimulatedStdinField(string Value, string? VariableName, string? Prompt);
 
-    public static PreparedCode Prepare(string userCode, bool useDefaultStdinWhenEmpty = true)
+    public static PreparedCode Prepare(string userCode, bool useDefaultStdinWhenEmpty = true, bool mapEditorLines = false)
     {
-        var (setupLines, body) = ExtractSetup(userCode);
+        var (setupLines, body) = ExtractSetup(userCode, preserveLines: mapEditorLines);
         var executable = setupLines.Count == 0
             ? body
             : string.Join("\n", setupLines) + "\n" + body;
 
-        var (types, runBody) = SplitTypeDeclarations(executable);
+        var (types, runBody) = SplitTypeDeclarations(executable, mapEditorLines ? setupLines.Count : null);
         var (transformedTypes, _, _) = string.IsNullOrWhiteSpace(types)
             ? (string.Empty, Array.Empty<string>(), false)
             : TransformUserCode(types, useDefaultStdinWhenEmpty);
         // When types were split out, never fall back to the full snippet as Run() body
         // (that would nest `class` declarations inside the method).
-        var runSource = string.IsNullOrWhiteSpace(types)
+        var runSource = !mapEditorLines && string.IsNullOrWhiteSpace(types)
             ? executable
             : runBody;
         var (transformedRun, stdinLines, usesReadLine) = TransformUserCode(
@@ -46,15 +48,24 @@ public static class PlaygroundSourceBuilder
     public static string BuildEntryPointSource(string userCode, bool showStdinTraceInOutput = true) =>
         BuildEntryPointSource(Prepare(userCode), showStdinTraceInOutput);
 
-    public static string BuildEntryPointSource(PreparedCode prepared, bool showStdinTraceInOutput = true) =>
+    public static string BuildEntryPointSource(
+        PreparedCode prepared,
+        bool showStdinTraceInOutput = true,
+        bool propagateRuntimeErrors = false) =>
         string.IsNullOrWhiteSpace(prepared.TypeDeclarations)
-            ? BuildEntryPointSource(prepared.ExecutableCode, prepared.StdinLines, prepared.UsesReadLine, showStdinTraceInOutput)
+            ? BuildEntryPointSource(
+                prepared.ExecutableCode,
+                prepared.StdinLines,
+                prepared.UsesReadLine,
+                showStdinTraceInOutput,
+                propagateRuntimeErrors: propagateRuntimeErrors)
             : BuildEntryPointSourceWithTypes(
                 prepared.TypeDeclarations,
                 prepared.RunBody,
                 prepared.StdinLines,
                 prepared.UsesReadLine,
-                showStdinTraceInOutput);
+                showStdinTraceInOutput,
+                propagateRuntimeErrors: propagateRuntimeErrors);
 
     public static string BuildInteractiveEntryPointSource(PreparedCode prepared) =>
         string.IsNullOrWhiteSpace(prepared.TypeDeclarations)
@@ -198,7 +209,8 @@ public static class PlaygroundSourceBuilder
         IReadOnlyList<string> stdinLines,
         bool usesReadLine,
         bool showStdinTraceInOutput = true,
-        bool useInteractiveStdin = false)
+        bool useInteractiveStdin = false,
+        bool propagateRuntimeErrors = false)
     {
         var stdinInit = stdinLines.Count == 0
             ? "Array.Empty<string>()"
@@ -243,10 +255,7 @@ public static class PlaygroundSourceBuilder
                     {
             {{runIndented}}
                     }
-                    catch (global::System.Exception __ex)
-                    {
-                        __sb.AppendLine("Fejl: " + __ex.Message);
-                    }
+                    {{RuntimeErrorHandler(propagateRuntimeErrors)}}
             {{stdinNote}}
                     return __sb.ToString();
                 }
@@ -260,7 +269,8 @@ public static class PlaygroundSourceBuilder
         IReadOnlyList<string> stdinLines,
         bool usesReadLine,
         bool showStdinTraceInOutput = true,
-        bool useInteractiveStdin = false)
+        bool useInteractiveStdin = false,
+        bool propagateRuntimeErrors = false)
     {
         var stdinInit = stdinLines.Count == 0
             ? "Array.Empty<string>()"
@@ -302,10 +312,7 @@ public static class PlaygroundSourceBuilder
                     {
             {{indented}}
                     }
-                    catch (global::System.Exception __ex)
-                    {
-                        __sb.AppendLine("Fejl: " + __ex.Message);
-                    }
+                    {{RuntimeErrorHandler(propagateRuntimeErrors)}}
             {{stdinNote}}
                     return __sb.ToString();
                 }
@@ -313,6 +320,10 @@ public static class PlaygroundSourceBuilder
             {{StdinHookSource(useInteractiveStdin)}}
             """;
     }
+
+    private static string RuntimeErrorHandler(bool propagate) => propagate
+        ? "catch { throw; }"
+        : """catch (global::System.Exception __ex) { __sb.AppendLine("Fejl: " + __ex.Message); }""";
 
     private static string BuildStepwiseEntryPointSourceWithTypes(string transformedTypes, string transformedRunBody)
     {
@@ -517,7 +528,7 @@ public static class PlaygroundSourceBuilder
     /// <summary>
     /// Strips playground directives and returns setup lines plus the visible snippet body.
     /// </summary>
-    public static (IReadOnlyList<string> SetupLines, string Body) ExtractSetup(string userCode)
+    public static (IReadOnlyList<string> SetupLines, string Body) ExtractSetup(string userCode, bool preserveLines = false)
     {
         var setupLines = new List<string>();
         var bodyLines = new List<string>();
@@ -530,13 +541,16 @@ public static class PlaygroundSourceBuilder
                 var setup = setupMatch.Groups[1].Value.Trim();
                 if (setup.Length > 0)
                     setupLines.Add(setup);
+                if (preserveLines)
+                    bodyLines.Add(string.Empty);
                 continue;
             }
 
             bodyLines.Add(line);
         }
 
-        return (setupLines, string.Join("\n", bodyLines).Trim());
+        var body = string.Join("\n", bodyLines);
+        return (setupLines, preserveLines ? body : body.Trim());
     }
 
     private static (string Code, IReadOnlyList<string> StdinLines, bool UsesReadLine) TransformUserCode(
@@ -549,24 +563,25 @@ public static class PlaygroundSourceBuilder
         if (useDefaultStdinWhenEmpty && usesReadLine && stdinLines.Count == 0)
             stdinLines = ["15"];
 
+        // Keep whitespace in multiline calls so diagnostics after the call stay aligned.
         var code = userCode;
         code = Regex.Replace(code, @"Console\.WriteLine", "__EmitLine");
-        code = Regex.Replace(code, @"Console\.Write\s*\(", "__Emit(");
-        code = Regex.Replace(code, @"Console\.ReadLine\s*\(\s*\)", "__ReadLine()");
+        code = Regex.Replace(code, @"Console\.Write(?=\s*\()", "__Emit");
+        code = Regex.Replace(code, @"Console\.ReadLine(?=\s*\(\s*\))", "__ReadLine");
 
-        code = Regex.Replace(code, @"\bDateTime\.TryParse\s*\(\s*([^,]+)\s*,\s*out\s+DateTime\s+(\w+)\s*\)",
-            "__TryParseDate($1, out __Date $2)");
-        code = Regex.Replace(code, @"\bDateTime\.Parse\s*\(", "__ParseDate(");
-        code = Regex.Replace(code, @"\bint\.TryParse\s*\(", "__TryParseInt(");
-        code = Regex.Replace(code, @"\bint\.Parse\s*\(", "__ParseInt(");
-        code = Regex.Replace(code, @"\bdouble\.TryParse\s*\(", "__TryParseDouble(");
-        code = Regex.Replace(code, @"\bdouble\.Parse\s*\(", "__ParseDouble(");
-        code = Regex.Replace(code, @"\bbool\.TryParse\s*\(", "__TryParseBool(");
-        code = Regex.Replace(code, @"\bbool\.Parse\s*\(", "__ParseBool(");
+        code = Regex.Replace(code, @"\bDateTime\.TryParse(\s*\([^,]+,\s*out\s+)DateTime(?=\s+\w+\s*\))",
+            "__TryParseDate$1__Date");
+        code = Regex.Replace(code, @"\bDateTime\.Parse(?=\s*\()", "__ParseDate");
+        code = Regex.Replace(code, @"\bint\.TryParse(?=\s*\()", "__TryParseInt");
+        code = Regex.Replace(code, @"\bint\.Parse(?=\s*\()", "__ParseInt");
+        code = Regex.Replace(code, @"\bdouble\.TryParse(?=\s*\()", "__TryParseDouble");
+        code = Regex.Replace(code, @"\bdouble\.Parse(?=\s*\()", "__ParseDouble");
+        code = Regex.Replace(code, @"\bbool\.TryParse(?=\s*\()", "__TryParseBool");
+        code = Regex.Replace(code, @"\bbool\.Parse(?=\s*\()", "__ParseBool");
         code = Regex.Replace(
             code,
-            @"([^()]+?)\.PadLeft\s*\(\s*(\d+)\s*\)",
-            "__PadLeft($1, $2)");
+            @"([^()\r\n]+?)\.PadLeft(\s*)\((\s*\d+\s*)\)",
+            "__PadLeft($1, $2$3)");
 
         return (code, stdinLines, usesReadLine);
     }
@@ -657,7 +672,7 @@ public static class PlaygroundSourceBuilder
     /// Splits top-level type declarations (class, struct, record, …) from executable statements
     /// so types compile inside <see cref="__PlaygroundEntry"/> instead of inside <c>Run()</c>.
     /// </summary>
-    internal static (string Types, string Body) SplitTypeDeclarations(string code)
+    internal static (string Types, string Body) SplitTypeDeclarations(string code, int? editorOffset = null)
     {
         if (string.IsNullOrWhiteSpace(code))
             return (string.Empty, string.Empty);
@@ -665,6 +680,10 @@ public static class PlaygroundSourceBuilder
         var lines = code.Replace("\r\n", "\n").Split('\n');
         var typeLines = new List<string>();
         var bodyLines = new List<string>();
+        // Setup is generated. Every time a type moves out of Run(), both regions
+        // need a new mapping back to their original position in the editor.
+        var nextBodyStart = editorOffset;
+        string MapLine(int index) => $"#line {index - editorOffset + 1} \"{EditorPath}\"";
         var i = 0;
 
         while (i < lines.Length)
@@ -672,14 +691,19 @@ public static class PlaygroundSourceBuilder
             var line = lines[i];
             if (IsTypeDeclarationStart(line.TrimStart()))
             {
-                var block = ExtractTypeBlock(lines, ref i);
                 if (typeLines.Count > 0)
                     typeLines.Add(string.Empty);
-                typeLines.AddRange(block);
+                if (i >= editorOffset)
+                    typeLines.Add(MapLine(i));
+                typeLines.AddRange(ExtractTypeBlock(lines, ref i));
+                if (i > editorOffset)
+                    nextBodyStart = i;
                 continue;
             }
 
-            if (typeLines.Count == 0 && string.IsNullOrWhiteSpace(line))
+            if (i == nextBodyStart)
+                bodyLines.Add(MapLine(i));
+            if (editorOffset is null && typeLines.Count == 0 && string.IsNullOrWhiteSpace(line))
             {
                 i++;
                 continue;
@@ -687,6 +711,14 @@ public static class PlaygroundSourceBuilder
 
             bodyLines.Add(line);
             i++;
+        }
+
+        if (editorOffset is not null)
+        {
+            if (typeLines.Count > 0)
+                typeLines.Add("#line default");
+            if (bodyLines.Count > 0)
+                bodyLines.Add("#line default");
         }
 
         return (string.Join("\n", typeLines).Trim(), string.Join("\n", bodyLines).Trim());

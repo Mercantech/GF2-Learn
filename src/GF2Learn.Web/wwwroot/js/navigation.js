@@ -1,5 +1,5 @@
 (() => {
-  const panel = () => document.querySelector(".user-panel[open]");
+  const panel = () => document.querySelector(".user-panel[open], .exercise-reading[open]");
   const dialog = () => document.querySelector("#course-search");
   const normalize = value => value.toLocaleLowerCase("da").replaceAll("æ", "ae").replaceAll("ø", "oe").replaceAll("å", "aa");
 

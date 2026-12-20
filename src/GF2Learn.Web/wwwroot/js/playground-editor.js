@@ -421,6 +421,9 @@ window.gf2Playground = {
     var extraPx = opts.extraLines * lineHeight;
     var minPx = opts.minLines * lineHeight + pad;
     var maxPx = opts.maxLines * lineHeight + pad;
+    if (host.classList.contains("playground-editor-host-exercise")) {
+      maxPx = Math.min(maxPx, Math.max(minPx, Math.floor(window.innerHeight * 0.53)));
+    }
     var measured = contentHeight > 0 ? contentHeight : editor.getContentHeight();
     var target = Math.min(maxPx, Math.max(minPx, measured + extraPx));
     var prev = parseInt(host.style.height, 10);
@@ -700,6 +703,17 @@ window.gf2Playground = {
     this._hostObserver.observe(document.body, { childList: true, subtree: true });
   },
 
+  // One notification per run, save or code review, even during long typing sessions.
+  watchChanges: function (elementId, dotNetHelper) {
+    var editor = this.editors[elementId];
+    if (!editor || editor.gf2ChangeListener) return;
+    editor.gf2ChangeListener = editor.onDidChangeModelContent(function () {
+      editor.gf2ChangeListener.dispose();
+      editor.gf2ChangeListener = null;
+      dotNetHelper.invokeMethodAsync("CodeChangedAsync");
+    });
+  },
+
   getValue: function (elementId) {
     var editor = this.editors[elementId];
     return editor ? editor.getValue() : null;
@@ -788,10 +802,4 @@ window.gf2Playground = {
 
   window.addEventListener("gf2-enhanced-nav", bootPlaygroundObservers);
 
-  // The anchors first exist after WebAssembly has mounted the exercise.
-  window.addEventListener("gf2-exercise-page-ready", function () {
-    if (!/^#del-\d+$/.test(location.hash)) return;
-    var part = document.getElementById(location.hash.slice(1));
-    if (part) part.scrollIntoView({ behavior: "instant" });
-  });
 })();

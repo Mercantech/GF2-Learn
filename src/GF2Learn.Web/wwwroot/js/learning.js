@@ -2,6 +2,41 @@
     const normalize = value => value.toLocaleLowerCase("da")
         .replaceAll("ø", "oe").replaceAll("æ", "ae").replaceAll("å", "aa");
 
+    function filterParts(section, words, filter) {
+        if (!section) return 0;
+        if (!words.length) {
+            section.hidden = true;
+            return 0;
+        }
+
+        const list = section.querySelector(".index-list");
+        const matches = [];
+        for (const link of list.children) {
+            const title = normalize(link.querySelector("strong").textContent);
+            const chapter = normalize(link.querySelector(".index-subtitle").textContent);
+            const terms = title + " " + normalize(link.dataset.terms);
+            // Match at least one word in the exercise itself. A chapter name alone
+            // should keep leading to the chapter, not expand all of its exercises.
+            link.hidden = (filter && link.dataset.category !== filter)
+                || !words.some(word => terms.includes(word))
+                || !words.every(word => terms.includes(word) || chapter.includes(word));
+            if (link.hidden) continue;
+
+            const tokens = title.split(/[^\p{L}\p{N}_]+/u);
+            const score = words.reduce((sum, word) =>
+                sum + (tokens.includes(word) ? 2 : title.includes(word) ? 1 : 0), 0);
+            matches.push({ link, score });
+        }
+
+        // Keep the keyboard and visual order identical, with exact title hits first.
+        matches.sort((a, b) => b.score - a.score ||
+            a.link.href.localeCompare(b.link.href, "da", { numeric: true }));
+        list.append(...matches.map(match => match.link));
+        section.querySelector("[data-part-count]").textContent = matches.length;
+        section.hidden = matches.length === 0;
+        return matches.length;
+    }
+
     function filterCatalog(catalog, filter, save) {
         const input = catalog.querySelector(".catalog-search input");
         const filters = catalog.querySelectorAll("[data-filter]");
@@ -22,7 +57,8 @@
             button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
         }
 
-        const words = normalize(input.value.trim()).split(/\s+/);
+        const words = normalize(input.value.trim()).split(/\s+/).filter(Boolean);
+        const parts = filterParts(catalog.querySelector(".catalog-matches"), words, filter);
         let count = 0;
         for (const group of catalog.querySelectorAll("[data-group]")) {
             let visible = 0;
@@ -36,9 +72,11 @@
             count += visible;
         }
 
-        catalog.querySelector(".catalog-empty").hidden = count > 0;
+        catalog.querySelector(".catalog-empty").hidden = count + parts > 0;
         catalog.querySelector(".catalog-result-count").textContent =
-            count === 1 ? "1 resultat" : count + " resultater";
+            parts ? parts + (parts === 1 ? " opgave" : " opgaver") +
+                (count ? ", " + count + (count === 1 ? " kapitel" : " kapitler") : "") :
+                count === 1 ? "1 resultat" : count + " resultater";
     }
 
     function showCurrentChapter() {
@@ -69,6 +107,29 @@
         if (!event.target.matches(".catalog-search input")) return;
         const catalog = event.target.closest("[data-learning-catalog]");
         filterCatalog(catalog, catalog.querySelector('[data-filter][aria-pressed="true"]').dataset.filter, true);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (!["Enter", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+        const catalog = event.target.closest("[data-learning-catalog]");
+        if (!catalog?.querySelector(".catalog-matches")) return;
+        const input = catalog.querySelector(".catalog-search input");
+        if (!input.value.trim()) return;
+        const links = [...catalog.querySelectorAll(".catalog-group:not([hidden]) a.index-item:not([hidden])")];
+        if (!links.length) return;
+        if (event.key === "Enter") {
+            if (event.target !== input) return;
+            event.preventDefault();
+            links[0].click();
+            return;
+        }
+        const items = [input, ...links];
+        const index = items.indexOf(event.target);
+        if (index < 0) return;
+        event.preventDefault();
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        items[(index + step + items.length) % items.length].focus();
     });
 
     document.addEventListener("click", event => {

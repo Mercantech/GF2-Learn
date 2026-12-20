@@ -11,29 +11,17 @@ kompetencemaal:
   - "Kan lave simple rekursive metoder med base case"
 ---
 
-# Kapitel 6 — Metoder
-
-Femten opgaver om **metoder**, **parametre**, **returværdier** og **rekursion** — plus to mini-projekter. Skriv din kode **efter `// TODO`** i editoren under hver opgave.
-
-:::callout type="tip"
-Læs pensum [Metoder](/curriculum/06-metoder). I editoren kan du definere **lokale metoder** i samme program (fx `void Hej() { ... }` og derefter `Hej();`). Til flere hjælpemetoder kan du bruge `// gf2-setup:` — linjen indsættes over din kode. Ved input: `// gf2-input:`.
-:::
-
----
-
-## Grundlæggende — Opgave 1
+## Kald din første metode
 
 :::exercise level="begynder"
 
-Lav en metode, der udskriver **«Hej verden!»**, og kald den fra programmet.
+Skriv en metode, der udskriver `Hej verden!`. Kald den én gang.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 1 (Grundlæggende method):");
-Console.WriteLine("Lav en method der udskriver 'Hej verden!' og kald den fra denne method.");
-// TODO: Lav opgave 1 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -44,26 +32,29 @@ void SayHelloWorld()
 {
     Console.WriteLine("Hej verden!");
 }
+
 SayHelloWorld();
 ```
 
 :::
 
----
+:::feedback
+tip: Brug void, og skriv kaldet med tomme parenteser uden for metoden.
+test: Kald metoden to gange. Hilsenen skal stå på to linjer.
+output: Hej verden!
+:::
 
-## Grundlæggende — Opgave 2
+## Tæl til fem med en metode
 
 :::exercise level="begynder"
 
-Lav en metode, der udskriver tallene **fra 1 til 5**, og kald den.
+Skriv og kald en metode, der udskriver tallene fra 1 til 5, ét pr. linje.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 2 (Grundlæggende method):");
-Console.WriteLine("Lav en method der udskriver tallene fra 1 til 5 og kald den fra denne method.");
-// TODO: Lav opgave 2 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -75,59 +66,65 @@ void PrintOneToFive()
     for (int i = 1; i <= 5; i++)
         Console.WriteLine(i);
 }
+
 PrintOneToFive();
 ```
 
 :::
 
----
+:::feedback
+tip: Læg løkken inde i metoden, og tjek, at betingelsen også tillader 5.
+test: Kald metoden igen. Linjen efter det første 5-tal skal vise 1.
+output: 1\n2\n3\n4\n5
+:::
 
-## Grundlæggende — Opgave 3
+## Spørg om et navn
 
 :::exercise level="begynder"
 
-Lav en metode, der beder brugeren om deres **navn** og **hilser** på dem. Kald metoden.
+Skriv og kald en metode, der spørger om brugerens navn, læser svaret og hilser med fx `Hej Mads!`.
 
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: Mads
-Console.WriteLine("Opgave 3 (Grundlæggende method):");
-Console.WriteLine("Lav en method der beder brugeren om deres navn og hilser på dem, og kald den fra denne method.");
-// TODO: Lav opgave 3 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
+// gf2-input: Mads
 void Greet()
 {
     Console.Write("Hvad hedder du? ");
     string name = Console.ReadLine()!;
     Console.WriteLine($"Hej {name}!");
 }
+
 Greet();
 ```
 
 :::
 
----
+:::feedback
+tip: Lad metoden gemme svaret fra Console.ReadLine i en lokal variabel.
+test: Skift Mads til Noor. Hilsenen skal være Hej Noor!
+:::
 
-## Parameter — Opgave 4
+## Send et navn til metoden
 
 :::exercise level="begynder"
 
-Lav en metode, der tager et **navn** som parameter og udskriver **«Hej [navn]!»**. Kald metoden med dit eget navn.
+Brug en `string` som parameter i en metode, der udskriver `Hej [navn]!`. Kald metoden med dit eget navn.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 4 (Parameter):");
-Console.WriteLine("Lav en method der tager et navn som parameter og udskriver 'Hej [navn]!'");
-// TODO: Lav opgave 4 herunder! Kald metoden med dit eget navn.
+// Skriv din kode her
 ```
 :::
 
@@ -138,26 +135,28 @@ void SayHello(string name)
 {
     Console.WriteLine($"Hej {name}!");
 }
+
 SayHello("Sofia");
 ```
 
 :::
 
----
+:::feedback
+tip: Giv parameteren et navn i parentesen efter metodenavnet. Send teksten med, når du kalder metoden.
+test: Kald metoden med Bo. Du skal få Hej Bo!
+:::
 
-## Parameter — Opgave 5
+## Udskriv summen af to tal
 
 :::exercise level="begynder"
 
-Lav en metode, der tager **to tal** som parametre og udskriver **summen**. Kald metoden med to forskellige tal.
+Skriv en metode med to heltal som parametre. Lad metoden udskrive summen, og kald den med 12 og 30.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 5 (Parameter):");
-Console.WriteLine("Lav en method der tager to tal som parametre og udskriver summen af dem.");
-// TODO: Lav opgave 5 herunder! Kald metoden med to forskellige tal.
+// Skriv din kode her
 ```
 :::
 
@@ -168,26 +167,29 @@ void PrintSum(int a, int b)
 {
     Console.WriteLine(a + b);
 }
+
 PrintSum(12, 30);
 ```
 
 :::
 
----
+:::feedback
+tip: Angiv typen int for begge parametre, og adskil dem med et komma.
+test: Kald metoden med 12 og -3. Summen skal være 9.
+output: 42
+:::
 
-## Parameter — Opgave 6
+## Lige eller ulige
 
 :::exercise level="begynder"
 
-Lav en metode, der tager et **tal** som parameter og tjekker, om det er **lige eller ulige**. Kald metoden med både et lige og et ulige tal.
+Skriv en metode, der tager et heltal og udskriver `lige` eller `ulige`. Kald den først med 8 og så med 7.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 6 (Parameter):");
-Console.WriteLine("Lav en method der tager et tal som parameter og tjekker om det er lige eller ulige.");
-// TODO: Lav opgave 6 herunder! Kald med både et lige og et ulige tal.
+// Skriv din kode her
 ```
 :::
 
@@ -197,32 +199,34 @@ Console.WriteLine("Lav en method der tager et tal som parameter og tjekker om de
 void CheckEvenOdd(int number)
 {
     if (number % 2 == 0)
-        Console.WriteLine($"{number} er lige");
+        Console.WriteLine("lige");
     else
-        Console.WriteLine($"{number} er ulige");
+        Console.WriteLine("ulige");
 }
+
 CheckEvenOdd(8);
 CheckEvenOdd(7);
 ```
 
 :::
 
----
+:::feedback
+tip: Operatoren % giver resten efter division. Hvilken rest har et lige tal ved division med 2?
+test: Prøv 0 og -3. Du skal få lige og derefter ulige.
+output: lige\nulige
+:::
 
-## Parameter — Opgave 7
+## Præsentation med tre parametre
 
 :::exercise level="begynder"
 
-Lav en metode, der tager **navn**, **alder** og **by** som parametre og udskriver en kort præsentation.
+Skriv en metode med navn, alder og by som parametre. Kald den, og lad den præsentere personen i én sætning.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 7 (Flere parametre):");
-Console.WriteLine("Lav en method der tager navn, alder og by som parametre og udskriver en præsentation.");
-Console.WriteLine("Eksempel: Jeg hedder [navn], er [alder] år gammel og kommer fra [by]");
-// TODO: Lav opgave 7 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -231,28 +235,30 @@ Console.WriteLine("Eksempel: Jeg hedder [navn], er [alder] år gammel og kommer 
 ```csharp
 void Present(string name, int age, string city)
 {
-    Console.WriteLine($"Jeg hedder {name}, er {age} år gammel og kommer fra {city}");
+    Console.WriteLine($"Jeg hedder {name}, er {age} år og kommer fra {city}.");
 }
+
 Present("Emma", 17, "Aarhus");
 ```
 
 :::
 
----
+:::feedback
+tip: Vælg en datatype til hver parameter. Sørg for, at rækkefølgen i kaldet passer til metoden.
+test: Skift kun byen i kaldet. Navn og alder skal være uændrede.
+:::
 
-## Returværdi — Opgave 8
+## Returnér en sum
 
 :::exercise level="begynder"
 
-Lav en metode, der tager **to tal** som parametre og **returnerer summen**. Udskriv resultatet.
+Skriv en metode, der returnerer summen af to heltal. Kald den med 15 og 27, og udskriv resultatet uden for metoden.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 8 (Return value):");
-Console.WriteLine("Lav en method der tager to tal som parametre og returnerer summen. Udskriv resultatet.");
-// TODO: Lav opgave 8 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -263,27 +269,30 @@ int CalculateSum(int a, int b)
 {
     return a + b;
 }
+
 int result = CalculateSum(15, 27);
 Console.WriteLine(result);
 ```
 
 :::
 
----
+:::feedback
+tip: Brug int som returtype. Gem metodens svar i en variabel, før du udskriver det.
+test: Læg 1 til returværdien før udskrift. Du skal få 43.
+output: 42
+:::
 
-## Returværdi — Opgave 9
+## Returnér et sandt eller falsk svar
 
 :::exercise level="begynder"
 
-Lav en metode, der tager et **tal** som parameter og returnerer, om det er **lige** (`true` / `false`).
+Skriv en metode, der returnerer `true`, hvis et heltal er lige, og ellers `false`. Udskriv svarene for 10 og 11 på hver sin linje.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 9 (Return value):");
-Console.WriteLine("Lav en method der tager et tal som parameter og returnerer om det er lige (true/false).");
-// TODO: Lav opgave 9 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -294,27 +303,30 @@ bool IsEven(int number)
 {
     return number % 2 == 0;
 }
+
 Console.WriteLine(IsEven(10));
 Console.WriteLine(IsEven(11));
 ```
 
 :::
 
----
+:::feedback
+tip: En sammenligning giver en bool-værdi, som du kan returnere direkte.
+test: Kald metoden med -4. Den skal returnere true.
+output: true\nfalse
+:::
 
-## Returværdi — Opgave 10
+## Returnér en hilsen
 
 :::exercise level="begynder"
 
-Lav en metode, der tager et **navn** som parameter og **returnerer** strengen **«Hej [navn]!»**.
+Skriv en metode, der tager et navn og returnerer teksten `Hej [navn]!`. Kald den med `Noah`, og udskriv svaret.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 10 (Return value):");
-Console.WriteLine("Lav en method der tager et navn som parameter og returnerer 'Hej [navn]!'");
-// TODO: Lav opgave 10 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -325,26 +337,29 @@ string CreateGreeting(string name)
 {
     return $"Hej {name}!";
 }
+
 Console.WriteLine(CreateGreeting("Noah"));
 ```
 
 :::
 
----
+:::feedback
+tip: Vælg string som returtype, så du kan gemme og genbruge hilsenen.
+test: Skift Noah til Ida. Du skal få Hej Ida!
+output: Hej Noah!
+:::
 
-## Returværdi — Opgave 11
+## Find det største af tre tal
 
 :::exercise level="begynder"
 
-Lav en metode, der tager **tre tal** som parametre og returnerer det **største** tal.
+Skriv en metode, der returnerer det største af tre heltal. Udskriv resultatet for 3, 9 og 5.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 11 (Return value):");
-Console.WriteLine("Lav en method der tager tre tal som parametre og returnerer det største tal.");
-// TODO: Lav opgave 11 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -354,31 +369,35 @@ Console.WriteLine("Lav en method der tager tre tal som parametre og returnerer d
 int Largest(int a, int b, int c)
 {
     int max = a;
-    if (b > max) max = b;
-    if (c > max) max = c;
+    if (b > max)
+        max = b;
+    if (c > max)
+        max = c;
     return max;
 }
+
 Console.WriteLine(Largest(3, 9, 5));
 ```
 
 :::
 
----
+:::feedback
+tip: Gem det første tal som det hidtil største. Sammenlign det med de næste to tal ét ad gangen.
+test: Prøv -3, -9 og -5. Metoden skal returnere -3.
+output: 9
+:::
 
-## Rekursion — Opgave 12
+## Beregn fakultet med rekursion
 
 :::exercise level="begynder"
 
-Lav en **rekursiv** metode, der beregner **fakultet** af et tal (fx `5! = 5×4×3×2×1`).
+Skriv en rekursiv metode, der returnerer et heltals fakultet. Udskriv `5!`, altså `5 × 4 × 3 × 2 × 1`.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 12 (Recursion):");
-Console.WriteLine("Lav en rekursiv method der beregner fakultet af et tal (f.eks. 5! = 5*4*3*2*1).");
-Console.WriteLine("Tip: Fakultet af n = n * fakultet af (n-1), og fakultet af 1 = 1");
-// TODO: Lav opgave 12 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -389,29 +408,32 @@ int Factorial(int n)
 {
     if (n <= 1)
         return 1;
+
     return n * Factorial(n - 1);
 }
+
 Console.WriteLine(Factorial(5));
 ```
 
 :::
 
----
+:::feedback
+tip: Stop ved 0 eller 1, hvor fakultetet er 1. Hvert nyt kald skal bruge et mindre tal.
+test: Prøv 0 og 4. Du skal få henholdsvis 1 og 24.
+output: 120
+:::
 
-## Rekursion — Opgave 13
+## Tæl ned med rekursion
 
 :::exercise level="begynder"
 
-Lav en **rekursiv** metode, der **tæller ned** fra et givet tal til **0** (fx `3, 2, 1, 0`).
+Skriv en rekursiv metode, der tæller ned fra et heltal til og med 0. Start ved 3, og udskriv ét tal pr. linje.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 13 (Recursion):");
-Console.WriteLine("Lav en rekursiv method der tæller ned fra et givet tal til 0.");
-Console.WriteLine("Eksempel: CountDown(3) skal udskrive: 3, 2, 1, 0");
-// TODO: Lav opgave 13 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -424,18 +446,23 @@ void CountDown(int n)
     if (n > 0)
         CountDown(n - 1);
 }
+
 CountDown(3);
 ```
 
 :::
 
----
+:::feedback
+tip: Udskriv tallet før næste kald. Sørg for, at metoden stopper ved 0.
+test: Start ved 0. Kun én linje med 0 skal vises.
+output: 3\n2\n1\n0
+:::
 
-## Mini-projekt — Lommeregner
+## Lommeregner med fire metoder
 
 :::exercise level="begynder"
 
-Lav et program med **separate metoder** for de fire regnearter (`+`, `-`, `*`, `/`). Hver metode tager to tal og **returnerer** resultatet. En **hoveddel** af programmet beder om to tal og en operation og kalder den rigtige metode.
+Læs to tal og en operator (`+`, `-`, `*` eller `/`). Skriv én metode pr. regneart, som tager begge tal og returnerer resultatet. Kald den rigtige metode, og udskriv svaret.
 
 :::
 
@@ -444,99 +471,114 @@ Lav et program med **separate metoder** for de fire regnearter (`+`, `-`, `*`, `
 // gf2-input: 20
 // gf2-input: 4
 // gf2-input: /
-Console.WriteLine("Mini-projekt: Lommeregner med methods");
-Console.WriteLine("Lav et program med separate methods for +, -, *, /.");
-Console.WriteLine("Hver method returnerer resultatet. Bed om to tal og en operation (+ - * /).");
-// TODO: Lav opgave 14 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
+// gf2-input: 20
+// gf2-input: 4
+// gf2-input: /
 double Add(double a, double b) => a + b;
 double Subtract(double a, double b) => a - b;
 double Multiply(double a, double b) => a * b;
 double Divide(double a, double b) => a / b;
 
-Console.Write("Tal 1: ");
-double firstNumber = double.Parse(Console.ReadLine()!);
-Console.Write("Tal 2: ");
-double secondNumber = double.Parse(Console.ReadLine()!);
-Console.Write("Operation (+ - * /): ");
-string operation = Console.ReadLine()!.Trim();
+double first = double.Parse(Console.ReadLine()!);
+double second = double.Parse(Console.ReadLine()!);
+string op = Console.ReadLine()!.Trim();
 
-double result = operation switch
+switch (op)
 {
-    "+" => Add(firstNumber, secondNumber),
-    "-" => Subtract(firstNumber, secondNumber),
-    "*" => Multiply(firstNumber, secondNumber),
-    "/" => Divide(firstNumber, secondNumber),
-    _ => double.NaN
-};
-Console.WriteLine($"Resultat: {result}");
+    case "+":
+        Console.WriteLine(Add(first, second));
+        break;
+    case "-":
+        Console.WriteLine(Subtract(first, second));
+        break;
+    case "*":
+        Console.WriteLine(Multiply(first, second));
+        break;
+    case "/":
+        if (second == 0)
+            Console.WriteLine("Du kan ikke dividere med nul.");
+        else
+            Console.WriteLine(Divide(first, second));
+        break;
+    default:
+        Console.WriteLine("Ukendt regneart.");
+        break;
+}
 ```
 
 :::
 
----
+:::feedback
+tip: Vælg metode med switch. Tjek den anden værdi, før du dividerer.
+test: Skift operatoren til minus. Resultatet skal være 16.
+output: 5
+:::
 
-## Mini-projekt — Gæt-et-tal
+## Gæt et tal med feedback
 
 :::exercise level="begynder"
 
-Lav et **gæt-et-tal-spil** med metoder til: tilfældigt tal, brugerens gæt, sammenligning og feedback (**«for højt»**, **«for lavt»**, **«rigtigt!»**).
+Skriv metoder til at trække ét tal fra 1 til 10 med `rnd`, læse et gæt og give feedback. Udskriv `For lavt!` eller `For højt!` efter hvert gæt, og stop ved `Rigtigt!`.
 
 :::
 
 :::code-playground
 ```csharp
 // gf2-setup: Random rnd = new Random(42);
-// gf2-setup: int secretNumber = rnd.Next(1, 11);
 // gf2-input: 5
 // gf2-input: 8
 // gf2-input: 7
-Console.WriteLine("Mini-projekt: Gæt-et-tal spil med methods");
-Console.WriteLine("- Metode til tilfældigt tal (eller brug hemmeligt fra gf2-setup)");
-Console.WriteLine("- Metode til brugerens gæt");
-Console.WriteLine("- Metode til sammenligning og feedback");
-// TODO: Lav opgave 15 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
+// gf2-setup: Random rnd = new Random(42);
+// gf2-input: 5
+// gf2-input: 8
+// gf2-input: 7
 int CreateSecretNumber()
 {
-    Random rnd = new Random();
     return rnd.Next(1, 11);
 }
 
 int ReadGuess()
 {
-    Console.Write("Gæt et tal (1-10): ");
     return int.Parse(Console.ReadLine()!);
 }
 
 string GiveFeedback(int guess, int secretNumber)
 {
-    if (guess == secretNumber)
-        return "Rigtigt!";
+    if (guess < secretNumber)
+        return "For lavt!";
     if (guess > secretNumber)
         return "For højt!";
-    return "For lavt!";
+    return "Rigtigt!";
 }
 
 int secretNumber = CreateSecretNumber();
-while (true)
+int guess;
+do
 {
-    int guess = ReadGuess();
-    string feedback = GiveFeedback(guess, secretNumber);
-    Console.WriteLine(feedback);
-    if (feedback == "Rigtigt!")
-        break;
+    guess = ReadGuess();
+    Console.WriteLine(GiveFeedback(guess, secretNumber));
 }
+while (guess != secretNumber);
 ```
 
+:::
+
+:::feedback
+tip: Træk tallet før løkken. Den faste startværdi i rnd gør, at du kan afprøve de samme gæt igen.
+test: Byt om på de to første gæt. Nu skal du først få For højt! og derefter For lavt!
+output: For lavt!\nFor højt!\nRigtigt!
 :::

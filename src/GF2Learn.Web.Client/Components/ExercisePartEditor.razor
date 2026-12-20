@@ -6,17 +6,18 @@
 @using GF2Learn.Web.Client.Models
 @inject IHttpClientFactory HttpClientFactory
 @inject IJSRuntime Js
-@inject NavigationManager Navigation
 
 <CodePlaygroundCore @ref="_editor"
                     @key="@($"{ContentSlug}-{PartIndex}")"
                     InitialCode="@InitialCode"
-                    SavedCode="@SavedCode"
+                    SavedCode="@(_loginDraft ?? SavedCode)"
                     WrapExerciseMethod="false"
                     Title="Din løsning"
                     RunLabel="Kør"
                     ResetLabel="Nulstil"
-                    EmptyOutputHint="Skriv din løsning ved // TODO. Kør med Ctrl+Enter."
+                    ExerciseTest="@Test"
+                    ExpectedOutput="@ExpectedOutput"
+                    OnCodeChanged="ClearFeedback"
                     RootClass="exercise-ide-playground"
                     EditorHostClass="playground-editor-host-exercise"
                     EnableCtrlSave="true"
@@ -38,26 +39,36 @@
             }
             <span class="playground-tool-label">Formatér</span>
         </button>
-        <button type="button"
-                class="playground-icon-btn playground-icon-btn-save"
-                disabled="@(_saving || !_editorReady)"
-                title="Gem løsning (Ctrl+S)"
-                aria-keyshortcuts="Control+S Meta+S"
-                @onclick="SaveAsync">
-            @if (_saving)
-            {
-                <span class="gf2-spinner" aria-hidden="true"></span>
-            }
-            else
-            {
-                <UiIcon Name="save" />
-            }
-            <span>Gem</span>
-        </button>
+        @if (!IsGuest)
+        {
+            <button type="button"
+                    class="playground-icon-btn playground-icon-btn-save"
+                    disabled="@(_saving || !_editorReady)"
+                    title="Gem løsning (Ctrl+S)"
+                    aria-keyshortcuts="Control+S Meta+S"
+                    @onclick="SaveAsync">
+                @if (_saving)
+                {
+                    <span class="gf2-spinner" aria-hidden="true"></span>
+                }
+                else
+                {
+                    <UiIcon Name="save" />
+                }
+                <span>Gem</span>
+            </button>
+        }
     </ToolbarActions>
     <Footer>
         <div class="exercise-ide-footer">
             <div class="exercise-ide-footer-bar">
+                @if (Tip.Length > 0)
+                {
+                    <button class="exercise-tip-toggle" type="button" aria-expanded="@(_tipOpen ? "true" : "false")"
+                            aria-controls="@($"tip-{PartIndex}")" @onclick="() => _tipOpen = !_tipOpen">
+                        <UiIcon Name="circle-help" /> @(_tipOpen ? "Skjul tip" : "Vis tip")
+                    </button>
+                }
                 @if (_versions.Count > 0)
                 {
                     <div class="exercise-ide-bar-group">
@@ -80,49 +91,33 @@
                         </select>
                     </div>
                 }
-                <div class="exercise-ide-bar-group exercise-ide-bar-ai">
-                    @if (_isVerified)
-                    {
-                        <span class="exercise-ide-vatson-badge" title="Godkendt af Vatson">
-                            <img class="vatson-inline-icon" src="@VatsonImages.ForVariant("ok")" width="22" height="22" alt="" aria-hidden="true" />
-                            <span>Godkendt</span>
-                        </span>
-                    }
-                    <button type="button"
-                            class="exercise-ide-bar-btn exercise-ide-bar-btn-vatson"
-                            disabled="@(!_aiEnabled || _aiBusy)"
-                            title="@_aiStatusHint"
-                            aria-label="Få et tip fra Vatson"
-                            @onclick="GetHintAsync">
-                        @if (_aiHintLoading)
-                        {
-                            <span class="gf2-spinner" aria-hidden="true"></span>
-                            <span>Tip…</span>
-                        }
-                        else
-                        {
-                            <img class="vatson-inline-icon" src="@VatsonImages.ForVariant("hint")" width="22" height="22" alt="" aria-hidden="true" />
-                            <span>Få et tip</span>
-                        }
-                    </button>
-                    <button type="button"
-                            class="exercise-ide-bar-btn exercise-ide-bar-btn-vatson"
-                            disabled="@(!_aiEnabled || _aiBusy)"
-                            title="@_aiStatusHint"
-                            aria-label="Tjek løsning med Vatson"
-                            @onclick="CheckSolutionAsync">
-                        @if (_aiCheckLoading)
-                        {
-                            <span class="gf2-spinner" aria-hidden="true"></span>
-                            <span>Tjek…</span>
-                        }
-                        else
-                        {
-                            <img class="vatson-inline-icon" src="@VatsonImages.ForVariant("warn")" width="22" height="22" alt="" aria-hidden="true" />
-                            <span>Tjek løsning</span>
-                        }
-                    </button>
-                </div>
+                @if (IsGuest || _aiRequiresLogin)
+                {
+                    <a class="exercise-ide-login" href="@LoginUrl" data-enhance-nav="false">Log ind for at gemme</a>
+                }
+                else if (_aiEnabled)
+                {
+                    <div class="exercise-ide-bar-group exercise-ide-bar-ai">
+                        <button type="button" class="exercise-ide-bar-btn exercise-ide-bar-btn-vatson"
+                                disabled="@(_aiBusy || !_editorReady)" @onclick="() => AskVatsonAsync(false)">
+                            <img class="vatson-inline-icon" src="@VatsonImages.ForVariant("hint")" width="22" height="22" alt="" />
+                            @(_aiHintLoading ? "Tænker…" : "Spørg Vatson")
+                        </button>
+                        <button type="button" class="exercise-ide-bar-btn exercise-ide-bar-btn-vatson"
+                                title="Få Vatson til at vurdere din kode"
+                                disabled="@(_aiBusy || !_editorReady)" @onclick="() => AskVatsonAsync(true)">
+                            <UiIcon Name="list-checks" />
+                            @(_aiCheckLoading ? "Tjekker…" : "Tjek løsning")
+                        </button>
+                    </div>
+                }
+            </div>
+            <div class="exercise-tip" id="@($"tip-{PartIndex}")" hidden="@(!_tipOpen)">
+                @Tip
+                @if (InitialCode.Contains("gf2-input:"))
+                {
+                    <span class="exercise-stdin-note">Ret værdien efter <code>gf2-input:</code> for at teste et andet svar til <code>ReadLine()</code>.</span>
+                }
             </div>
             @if (!string.IsNullOrEmpty(_versionStatus))
             {
@@ -140,30 +135,16 @@
             {
                 <span class="exercise-ide-save-error" role="alert">@_aiError</span>
             }
-            @if (_aiRequiresLogin || IsGuest)
-            {
-                <span class="exercise-ide-login">
-                    <a href="@LoginUrl" data-enhance-nav="false">Log ind</a> for at gemme@(_aiRequiresLogin ? " og bruge Vatson" : "").
-                </span>
-            }
         </div>
         @if (!string.IsNullOrWhiteSpace(_aiHint))
         {
-            <VatsonSpeech Variant="hint"
-                          Title="Et hint til dig"
-                          Message="@_aiHint" />
+            <VatsonSpeech Variant="hint" AvatarSize="54" Message="@_aiHint" />
         }
-        @if (_aiCheck is not null)
+        else if (_aiCheck is not null)
         {
-            <VatsonSpeech Variant="@(_aiCheck.IsSolved ? "ok" : "warn")"
-                          Title="@(_aiCheck.IsSolved ? "Godt gået!" : "Ikke helt i mål endnu")"
+            <VatsonSpeech Variant="@(_aiCheck.IsSolved ? "ok" : "warn")" AvatarSize="54"
+                          Title="@(_aiCheck.IsSolved ? "Godkendt" : "Næste skridt")"
                           Message="@_aiCheck.Feedback" />
-        }
-        else if (_isVerified && _aiCheck is null && string.IsNullOrWhiteSpace(_aiHint))
-        {
-            <VatsonSpeech Variant="ok"
-                          Title="Godkendt af Vatson"
-                          Message="Denne opgavedel er allerede godkendt. Du kan stadig gemme nye versioner og køre koden." />
         }
     </Footer>
 </CodePlaygroundCore>
@@ -173,11 +154,14 @@
     [Parameter] public int PartIndex { get; set; }
     [Parameter, EditorRequired] public string InitialCode { get; set; } = "";
     [Parameter] public string? SavedCode { get; set; }
-    [Parameter] public bool IsVerified { get; set; }
+    [Parameter] public string Tip { get; set; } = "";
+    [Parameter] public string Test { get; set; } = "";
+    [Parameter] public string ExpectedOutput { get; set; } = "";
     [Parameter] public bool IsGuest { get; set; }
-    [Parameter] public EventCallback OnSaved { get; set; }
     [Parameter] public EventCallback OnVerified { get; set; }
 
+    private bool _tipOpen;
+    private string? _loginDraft;
     private CodePlaygroundCore? _editor;
     private readonly string _versionSelectId = $"ver-{Guid.NewGuid():N}";
     private string? _versionStatus;
@@ -195,25 +179,28 @@
     private bool _aiHintLoading;
     private bool _aiCheckLoading;
     private bool _aiRequiresLogin;
-    private string? _aiStatusHint;
     private string? _aiError;
     private string? _aiHint;
     private ExerciseAiCheckResult? _aiCheck;
-    private bool _isVerified;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    protected override void OnParametersSet()
+    private void ClearFeedback()
     {
-        _isVerified = IsVerified;
+        _aiHint = _aiError = _saveError = _formatError = _versionStatus = null;
+        _aiCheck = null;
     }
 
     protected override async Task OnInitializedAsync()
     {
-        await Task.WhenAll(RefreshAiStatusAsync(), IsGuest ? Task.CompletedTask : LoadVersionsAsync());
+        if (IsGuest) return;
+        _loginDraft = ((IJSInProcessRuntime)Js).Invoke<string?>("gf2ExercisePage.takeDraft", ContentSlug, PartIndex);
+        if (_loginDraft is not null)
+            _versionStatus = "Kladde fra før login. Vælg Gem for at beholde den.";
+        await Task.WhenAll(RefreshAiStatusAsync(), LoadVersionsAsync());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -226,6 +213,8 @@
             return;
 
         _editorReady = ready;
+        if (ready && _loginDraft is not null)
+            await _editor.WatchChangesAsync();
         StateHasChanged();
     }
 
@@ -237,116 +226,67 @@
             var status = JsonSerializer.Deserialize<ExerciseAiStatusResponse>(raw, JsonOpts);
             _aiEnabled = status?.Enabled == true;
             _aiRequiresLogin = status?.RequiresLogin == true;
-            _aiStatusHint = status?.Enabled == true
-                ? "Vatson AI-hjælp"
-                : (status?.Message ?? "OpenAI-nøgle mangler på serveren");
         }
-        catch
+        catch (Exception ex) when (ex is JSException or JsonException)
         {
             _aiEnabled = false;
-            _aiRequiresLogin = false;
-            _aiStatusHint = "Kunne ikke kontakte serveren for AI-status";
         }
     }
 
     private string LoginUrl =>
-        "/auth/login?returnUrl=" + Uri.EscapeDataString(Navigation.Uri);
+        "/auth/login?returnUrl=" + Uri.EscapeDataString($"/exercises/{ContentSlug}#del-{PartIndex + 1}");
 
-    private async Task GetHintAsync()
+    private async Task AskVatsonAsync(bool check)
     {
-        if (_editor is null || !_aiEnabled)
-            return;
+        if (_editor is null || !_aiEnabled || _aiBusy) return;
 
-        _aiHintLoading = true;
+        _aiHintLoading = !check;
+        _aiCheckLoading = check;
         _aiBusy = true;
-        _aiError = null;
-        _aiHint = null;
-
-        try
-        {
-            var payload = await BuildAiRequestAsync();
-            var envelope = await PostAiAsync("gf2ExerciseAi.postHint", payload)
-                ?? await PostAiViaHttpAsync("/api/exercise-ai/hint", payload);
-            if (envelope is null)
-            {
-                _aiError = "Kunne ikke hente AI-tip — tomt svar.";
-                return;
-            }
-
-            if (envelope.Ok && TryParseBody(envelope.Body, out ExerciseAiHintResponse? hint) && !string.IsNullOrWhiteSpace(hint?.Message))
-            {
-                _aiHint = hint.Message;
-                return;
-            }
-
-            _aiError = FormatAiPostError(envelope);
-        }
-        catch (Exception ex)
-        {
-            _aiError = "Kunne ikke hente AI-tip: " + ex.Message;
-        }
-        finally
-        {
-            _aiHintLoading = false;
-            _aiBusy = false;
-            StateHasChanged();
-        }
-    }
-
-    private async Task CheckSolutionAsync()
-    {
-        if (_editor is null || !_aiEnabled)
-            return;
-
-        _aiCheckLoading = true;
-        _aiBusy = true;
-        _aiError = null;
+        _aiError = _aiHint = null;
         _aiCheck = null;
 
         try
         {
-            var payload = await BuildAiRequestAsync();
-            var envelope = await PostAiAsync("gf2ExerciseAi.postCheck", payload)
-                ?? await PostAiViaHttpAsync("/api/exercise-ai/check", payload);
-            if (envelope is null)
+            var code = await _editor.GetCodeAsync();
+            if (check && (string.IsNullOrWhiteSpace(code) || code.Trim() == InitialCode.Trim()))
             {
-                _aiError = "Kunne ikke tjekke løsningen — tomt svar.";
+                _aiError = "Skriv dit eget bud, før du tjekker løsningen.";
                 return;
             }
 
-            if (envelope.Ok && TryParseBody(envelope.Body, out ExerciseAiCheckResult? check) && check is not null)
+            var payload = new ExerciseAiRequestPayload(ContentSlug, PartIndex, code, _editor.ConsoleFor(code));
+            var response = await PostAiAsync(check ? "gf2ExerciseAi.postCheck" : "gf2ExerciseAi.postHint", payload)
+                ?? await PostAiViaHttpAsync(check ? "/api/exercise-ai/check" : "/api/exercise-ai/hint", payload);
+            var current = code == await _editor.GetCodeAsync();
+            if (response is { Ok: true })
             {
-                _aiCheck = check;
-
-                if (check.IsSolved)
+                if (check && TryParseBody(response.Body, out ExerciseAiCheckResult? result) && result is not null)
                 {
-                    _isVerified = true;
-                    try
-                    {
-                        await Js.InvokeVoidAsync("gf2ExerciseProgress.markPartComplete", ContentSlug, PartIndex);
-                    }
-                    catch
-                    {
-                        // Progress UI opdateres via OnVerified
-                    }
-
-                    await OnVerified.InvokeAsync();
+                    if (current) _aiCheck = result;
+                    if (result.IsSolved) await OnVerified.InvokeAsync();
+                    return;
                 }
-
-                return;
+                if (!check && TryParseBody(response.Body, out ExerciseAiHintResponse? hint)
+                    && !string.IsNullOrWhiteSpace(hint?.Message))
+                {
+                    if (current) _aiHint = hint.Message;
+                    return;
+                }
             }
-
-            _aiError = FormatAiPostError(envelope);
-        }
-        catch (Exception ex)
-        {
-            _aiError = "Kunne ikke tjekke løsningen: " + ex.Message;
+            if (!current) return;
+            _aiRequiresLogin = response?.Status == 401;
+            _aiError = response?.Status switch
+            {
+                401 => "Log ind igen for at bruge Vatson.",
+                400 => "Tjek, at du har skrevet kode i editoren.",
+                429 => "Vent lidt, og spørg Vatson igen.",
+                _ => "Vatson svarer ikke lige nu. Prøv igen om lidt."
+            };
         }
         finally
         {
-            _aiCheckLoading = false;
-            _aiBusy = false;
-            StateHasChanged();
+            _aiHintLoading = _aiCheckLoading = _aiBusy = false;
         }
     }
 
@@ -406,73 +346,6 @@
         }
     }
 
-    private static string FormatAiPostError(AiPostEnvelope result)
-    {
-        if (!string.IsNullOrWhiteSpace(result.Error))
-        {
-            if (result.Error.Contains("Failed to fetch", StringComparison.OrdinalIgnoreCase))
-                return "Netværksfejl mod serveren. Log ud og ind igen efter deploy. Hvis det fortsætter: tjek at du er logget ind, og at proxy-timeout er mindst 120 sek.";
-            return result.Error;
-        }
-
-        if (result.Status == 401)
-            return "Log ind for at bruge AI-hjælpen. Hvis du lige har været logget ind, er sessionen udløbet.";
-
-        if (result.Status == 400)
-            return "AI kunne ikke læse koden. Skriv lidt kode i editoren og prøv igen.";
-
-        if (result.Status == 503)
-            return "AI er ikke konfigureret på serveren.";
-
-        if (!string.IsNullOrWhiteSpace(result.Body))
-        {
-            if (result.Body.Contains("Cloudflare", StringComparison.OrdinalIgnoreCase)
-                || result.Body.Contains("invalid or incomplete response", StringComparison.OrdinalIgnoreCase))
-            {
-                return "Serveren svarede ikke færdigt (ofte timeout via Cloudflare). Prøv igen om et øjeblik — hint bruger samme forbindelse og bør stadig virke.";
-            }
-
-            if (result.Body.TrimStart().StartsWith('{'))
-            {
-                try
-                {
-                    using var doc = JsonDocument.Parse(result.Body);
-                    if (doc.RootElement.TryGetProperty("detail", out var detail))
-                    {
-                        var text = detail.GetString();
-                        if (!string.IsNullOrWhiteSpace(text))
-                            return text;
-                    }
-                }
-                catch
-                {
-                    // ignore parse errors
-                }
-            }
-            else if (result.Body.Length < 280)
-            {
-                return result.Body;
-            }
-        }
-
-        if (result.Ok)
-            return "AI svarede, men svaret kunne ikke læses. Prøv igen.";
-
-        return result.Status > 0
-            ? $"AI-fejl (HTTP {result.Status})."
-            : "AI-fejl — prøv igen.";
-    }
-
-    private async Task<ExerciseAiRequestPayload> BuildAiRequestAsync()
-    {
-        var code = await _editor!.GetCodeAsync();
-        return new ExerciseAiRequestPayload(
-            ContentSlug,
-            PartIndex,
-            code,
-            _editor.LastConsoleOutput);
-    }
-
     private async Task LoadVersionsAsync()
     {
         _versionLoading = true;
@@ -530,7 +403,8 @@
             return;
 
         await _editor.SetCodeAsync(version.AnswerText ?? "");
-        _versionStatus = "Version hentet. Fortryd med Ctrl+Z i editoren.";
+        await _editor.WatchChangesAsync();
+        _versionStatus = "Version hentet. Fortryd med Ctrl+Z.";
         _saveError = null;
         StateHasChanged();
     }
@@ -580,7 +454,7 @@
 
         if (IsGuest)
         {
-            _saveError = "Kopiér din kode, før du logger ind. Som gæst kan du kun køre koden.";
+            _saveError = "Vælg Log ind for at gemme din kode.";
             return;
         }
 
@@ -622,8 +496,7 @@
                     MergeSavedVersion(saved);
 
                 await LoadVersionsAsync();
-                _versionStatus = $"Version gemt kl. {DateTime.Now:HH:mm:ss}";
-                await OnSaved.InvokeAsync();
+                _versionStatus = code == await _editor.GetCodeAsync() ? $"Gemt kl. {DateTime.Now:HH:mm}" : "Tidligere kode gemt.";
                 return;
             }
 
@@ -643,22 +516,14 @@
                 if (jsOk)
                 {
                     await LoadVersionsAsync();
-                    _versionStatus = $"Version gemt kl. {DateTime.Now:HH:mm:ss}";
-                    await OnSaved.InvokeAsync();
+                    _versionStatus = code == await _editor.GetCodeAsync() ? $"Gemt kl. {DateTime.Now:HH:mm}" : "Tidligere kode gemt.";
                     return;
                 }
             }
 
-            _saveError = response.StatusCode switch
-            {
-                HttpStatusCode.Unauthorized =>
-                    "Du er ikke logget ind — log ind og prøv igen.",
-                HttpStatusCode.ServiceUnavailable =>
-                    "Gem er ikke tilgængelig (database mangler på serveren).",
-                HttpStatusCode.NotFound =>
-                    "Gem-endpoint findes ikke — tjek at serveren er opdateret.",
-                _ => $"Kunne ikke gemme (HTTP {(int)response.StatusCode})."
-            };
+            _saveError = response.StatusCode == HttpStatusCode.Unauthorized
+                ? "Log ind igen for at gemme."
+                : "Kunne ikke gemme. Prøv igen om lidt.";
         }
         catch (Exception)
         {
@@ -710,7 +575,6 @@
         [property: JsonPropertyName("feedback")] string Feedback);
     private sealed record ExerciseAiStatusResponse(
         [property: JsonPropertyName("enabled")] bool Enabled,
-        [property: JsonPropertyName("message")] string? Message,
         [property: JsonPropertyName("requiresLogin")] bool RequiresLogin);
 
     private sealed class AiPostEnvelope
@@ -723,8 +587,5 @@
 
         [JsonPropertyName("body")]
         public string? Body { get; set; }
-
-        [JsonPropertyName("error")]
-        public string? Error { get; set; }
     }
 }

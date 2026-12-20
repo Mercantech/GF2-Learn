@@ -1,4 +1,5 @@
 @using GF2Learn.Web.Models
+@inject NavigationService Navigation
 @inject PlaygroundParser PlaygroundParser
 @inject MarkdownService Markdown
 @inject MarkdownCodeHighlighter Highlighter
@@ -16,10 +17,11 @@
     {
         <ExerciseInteractiveHost @key="@Item.Slug"
                                ContentSlug="@Item.Slug"
-                               Blocks="_blockTransfers"
+                               Chapter="_chapter"
+                               NextHref="@_next?.Href"
+                               NextTitle="@(_next is null ? null : NavigationService.DisplayTitle(_next))"
                                SavedParts="_savedPartsForHost"
-                               VerifiedParts="_verifiedPartsForHost"
-                               OnProgressChanged="HandleProgressChanged" />
+                               VerifiedParts="_verifiedPartsForHost" />
     }
     else
     {
@@ -45,10 +47,10 @@
     [Parameter, EditorRequired] public ContentItem Item { get; set; } = default!;
     [Parameter] public IReadOnlyList<ExercisePartAnswerDto> SavedParts { get; set; } = [];
     [Parameter] public IReadOnlyList<ExercisePartVerificationDto> VerifiedParts { get; set; } = [];
-    [Parameter] public EventCallback OnProgressChanged { get; set; }
 
     private IReadOnlyList<ContentSegment> _segments = [];
-    private IReadOnlyList<GF2Learn.Web.Client.Models.ExerciseBlockTransfer> _blockTransfers = [];
+    private GF2Learn.Web.Client.Models.ExerciseChapter _chapter = default!;
+    private ContentItem? _next;
     private IReadOnlyList<GF2Learn.Web.Client.Models.ExercisePartAnswerDto> _savedPartsForHost = [];
     private IReadOnlyList<GF2Learn.Web.Client.Models.ExercisePartVerificationDto> _verifiedPartsForHost = [];
     private bool _useInteractiveEditors;
@@ -59,13 +61,9 @@
 
         if (_useInteractiveEditors)
         {
-            _blockTransfers = ExercisePageBuilder.BuildTransfers(
-                    Item.Body,
-                    Item.Slug,
-                    md => Markdown.ToHtml(md, Item.Slug))
-                .Select(t => new GF2Learn.Web.Client.Models.ExerciseBlockTransfer(
-                    t.Kind, t.PartIndex, t.Primary, t.Secondary))
-                .ToList();
+            _chapter = ExercisePageBuilder.Build(Item.Body, md => Markdown.ToHtml(md, Item.Slug), Highlighter.Apply);
+            var chapters = Navigation.GetSectionNav(ContentSectionType.Exercises).Groups.SelectMany(g => g.Items);
+            _next = chapters.SkipWhile(c => c.Slug != Item.Slug).Skip(1).FirstOrDefault();
 
             _savedPartsForHost = SavedParts
                 .Select(p => new GF2Learn.Web.Client.Models.ExercisePartAnswerDto(p.PartIndex, p.AnswerText, p.CompletedAt))
@@ -88,5 +86,4 @@
             .ToList();
     }
 
-    private Task HandleProgressChanged() => OnProgressChanged.InvokeAsync();
 }

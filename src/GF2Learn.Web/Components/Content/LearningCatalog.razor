@@ -2,7 +2,6 @@
 @inject NavigationService Navigation
 @inject IHttpContextAccessor HttpContextAccessor
 @inject KnowledgeCheckCatalog QuizCatalog
-@inject ExerciseCatalog ExerciseCatalog
 @inject KnowledgeCheckProgressScope QuizProgress
 @inject ExerciseProgressScope ExerciseProgress
 
@@ -53,6 +52,33 @@
             <p>Ingen resultater. Prøv et andet søgeord, eller vis alle igen.</p>
             <button type="button" class="btn btn-secondary" data-reset>Vis alle</button>
         </div>
+
+        @if (IsExercise)
+        {
+            <section class="catalog-group catalog-matches" aria-labelledby="matching-exercises" hidden>
+                <h2 id="matching-exercises">Fundne opgaver <span data-part-count></span></h2>
+                <div class="index-list">
+                    @foreach (var item in _items)
+                    {
+                        var title = NavigationService.DisplayTitle(item);
+                        var category = Gf2RequirementsCatalog.IsRequired(item) ? "krav" : "ekstra";
+                        foreach (var part in _parts[item.Slug])
+                        {
+                            var number = part.Index + 1;
+                            <a class="index-item catalog-part" href="@($"{item.Href}#del-{number}")" data-enhance-nav="false"
+                               data-category="@category" data-terms="@part.Task">
+                                <span class="index-order">Del @number</span>
+                                <span class="index-item-body">
+                                    <strong>@part.Title</strong>
+                                    <span class="index-subtitle">@title</span>
+                                </span>
+                                <span class="index-arrow"><UiIcon Name="chevron-right" /></span>
+                            </a>
+                        }
+                    }
+                </div>
+            </section>
+        }
 
         @foreach (var group in _nav.Groups)
         {
@@ -135,10 +161,11 @@
 
     private SectionNav _nav = new();
     private List<ContentItem> _items = [];
+    private readonly Dictionary<string, IReadOnlyList<ExercisePageBuilder.Part>> _parts = [];
     private readonly Dictionary<string, (int Done, int Total)> _progress = [];
     private bool IsExercise => Section == ContentSectionType.Exercises;
     private bool IsProject => Section == ContentSectionType.Projects;
-    private string SearchLabel => $"Søg i {Title.ToLowerInvariant()}";
+    private string SearchLabel => IsExercise ? "Søg i kapitler og opgaver" : $"Søg i {Title.ToLowerInvariant()}";
 
     private static string SearchTerms(ContentItem item) =>
         $"{item.Slug} {item.Title} {NavigationService.DisplayTitle(item)} {string.Join(' ', item.Topics)}";
@@ -155,12 +182,16 @@
         var signedIn = user?.Identity?.IsAuthenticated == true && sub is not null;
         if (IsExercise)
         {
-            var exercises = _items.Select(item => (item.Slug, Total: ExerciseCatalog.CountParts(item.Body))).ToList();
-            foreach (var item in exercises)
-                _progress[item.Slug] = (0, item.Total);
+            foreach (var item in _items)
+            {
+                var parts = ExercisePageBuilder.Parse(item.Body);
+                _parts[item.Slug] = parts;
+                _progress[item.Slug] = (0, parts.Count);
+            }
 
             if (!signedIn) return;
 
+            var exercises = _items.Select(item => (item.Slug, Total: _parts[item.Slug].Count)).ToList();
             var saved = await ExerciseProgress.TryExecuteAsync(
                 (service, ct) => service.GetExerciseProgressAsync(sub!, exercises, ct),
                 fallback: (IReadOnlyList<ExerciseChapterProgress>)[]);

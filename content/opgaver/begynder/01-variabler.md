@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Variabler"
 order: 1
 difficulty: begynder
@@ -7,33 +7,20 @@ related_pensum: [02-variabler-og-datatyper]
 kompetencemaal:
   - "Kan erklære og bruge grundlæggende datatyper (int, double, string, bool, float, char, decimal)"
   - "Kan tildele værdier til variabler og udskrive dem"
-  - "Kan kombinere strenge med string interpolation"
+  - "Kan samle tekst med strenginterpolation"
 ---
 
-# Kapitel 1 — Variabler
-
-Ni små opgaver om grundlæggende datatyper. Arbejd dem igennem én ad gangen — skriv din kode **efter `// TODO`** i editoren under hver opgave.
-
-:::callout type="tip"
-Læs pensum [Variabler og datatyper](/curriculum/02-variabler-og-datatyper) først. Tryk **Kør** for at teste, og **Gem løsning** (Ctrl+S) når du er logget ind.
-:::
-
----
-
-## Opgave 1 — `int`
+## Et heltal med int
 
 :::exercise level="begynder"
 
-Lav en variabel af typen **int** og tildel den værdien **10**. Udskriv variablen til konsollen.
+Gem tallet 10 i en `int`-variabel, og udskriv variablen.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 1: ");
-Console.WriteLine("Lav en variabel af typen int og tildel den en værdi af ti!");
-Console.WriteLine("Udskriv variablen til konsollen.");
-// TODO: Lav opgave 1 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -46,50 +33,52 @@ Console.WriteLine(number);
 
 :::
 
----
+:::feedback
+tip: Giv variablen et navn. Skriv navnet uden anførselstegn i Console.WriteLine().
+test: Skift værdien til 12. Nu skal der stå 12.
+output: 10
+:::
 
-## Opgave 2 — `double`
+## Et decimaltal med double
 
 :::exercise level="begynder"
 
-Lav en variabel af typen **double** med decimalværdien **5,25** (5 og en kvart). Udskriv variablen.
+Gem 5,25 i en `double`-variabel, og udskriv den.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 2: ");
-Console.WriteLine("Lav en variabel af typen double og tildel den en decimalværdi svarende til 5 og 1/4 (5,25).");
-Console.WriteLine("Udskriv variablen til konsollen.");
-// TODO: Lav opgave 2 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
-double value = 5.25;
-Console.WriteLine(value);
+double number = 5.25;
+Console.WriteLine(number);
 ```
 
 :::
 
----
+:::feedback
+tip: Brug punktum mellem heltallet og decimalerne i C#.
+test: Prøv 2.5. Værdien skal nu være 2,5.
+output: 5.25
+:::
 
-## Opgave 3 — `string`
+## En hilsen med string
 
 :::exercise level="begynder"
 
-Lav en **string** med teksten **Hello, World!** (med udråbstegn). Udskriv variablen.
+Gem `Hello, World!` i en `string`-variabel, og udskriv den.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 3: ");
-Console.WriteLine("Lav en variabel af typen string og tildel den en værdi - den skal indeholde teksten 'Hello, World' med et udråbstegn til sidst!");
-Console.WriteLine("Udskriv variablen til konsollen.");
-// TODO: Lav opgave 3 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -102,22 +91,23 @@ Console.WriteLine(greeting);
 
 :::
 
----
+:::feedback
+tip: Sæt dobbelte anførselstegn omkring hele teksten, også udråbstegnet.
+test: Skift teksten til »Hej!«. Der skal stå Hej! uden anførselstegn.
+output: Hello, World!
+:::
 
-## Opgave 4 — `bool`
+## Sandt eller falsk med bool
 
 :::exercise level="begynder"
 
-Lav en **bool** og tildel den `true` eller `false`. Udskriv værdien.
+Gem `true` eller `false` i en `bool`-variabel, og udskriv den.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 4: ");
-Console.WriteLine("Lav en variabel af typen bool og tildel den en sandhedsværdi (true/false).");
-Console.WriteLine("Udskriv variablen til konsollen.");
-// TODO: Lav opgave 4 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -130,117 +120,119 @@ Console.WriteLine(isActive);
 
 :::
 
----
+:::feedback
+tip: Skriv værdien med små bogstaver og uden anførselstegn.
+test: Skift til den modsatte værdi. Skifter udskriften også?
+:::
 
-## Opgave 5 — String interpolation
+## Sæt to tekster sammen
 
 :::exercise level="begynder"
 
-Lav to string-variabler: `"Hello, "` og `"World!"`. Udskriv dem **samlet** med string interpolation. Tip: `$"{variabel1}{variabel2}"`
+Gem `"Hello, "` og `"World!"` i hver sin `string`. Udskriv dem på én linje med strenginterpolation.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 5: ");
-Console.WriteLine("Lav to string-variabler med 'Hello, ' og 'World!' og udskriv dem samlet med string interpolation.");
-// TODO: Lav opgave 5 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
-string part1 = "Hello, ";
-string part2 = "World!";
-Console.WriteLine(part1 + part2);
-// eller: Console.WriteLine($"{part1}{part2}");
+string firstPart = "Hello, ";
+string secondPart = "World!";
+Console.WriteLine($"{firstPart}{secondPart}");
 ```
 
 :::
 
----
+:::feedback
+tip: Sæt $ foran det første anførselstegn i udskriften, og brug { } omkring hvert variabelnavn.
+test: Erstat »World!« med »Ada!«. Du skal få Hello, Ada!
+output: Hello, World!
+:::
 
-## Opgave 6 — String interpolation, fire dele
+## Find den rigtige rækkefølge
 
 :::exercise level="begynder"
 
-Kombinér de fire strenge til én sætning med interpolation: **Hej med dig!** (variabelnavnene er bevidst «blandet» — tænk over rækkefølgen).
+Brug alle fire variabler og strenginterpolation til at udskrive `Hej med dig!`.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 6: ");
-Console.WriteLine("Her er fire strenge. Din opgave er at kombinere dem til én sætning ved brug af string interpolation. Sætningen skal blive: Hej med dig!");
-Console.WriteLine("Strengene er: ");
 string part1 = "Hej";
 string part4 = "med";
 string part3 = "dig";
 string part2 = "!";
-Console.WriteLine("part1: " + part1);
-Console.WriteLine("part2: " + part2);
-Console.WriteLine("part3: " + part3);
-Console.WriteLine("part4: " + part4);
-Console.WriteLine("Kombiner dem nu til én sætning:");
 
-// TODO: Lav opgave 6 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
-Console.WriteLine(part1 + " " + part4 + " " + part3 + part2);
-// eller: Console.WriteLine($"{part1} {part4} {part3}{part2}");
+string part1 = "Hej";
+string part4 = "med";
+string part3 = "dig";
+string part2 = "!";
+
+Console.WriteLine($"{part1} {part4} {part3}{part2}");
 ```
 
 :::
 
----
+:::feedback
+tip: Brug ordene til at finde rækkefølgen. Sæt kun mellemrum mellem ordene.
+test: Skift part3 til jer. Der skal stå Hej med jer!
+output: Hej med dig!
+:::
 
-## Opgave 7 — `float`
+## Et decimaltal med float
 
 :::exercise level="begynder"
 
-Lav en **float** med værdien **3,14**. Brug suffix **`f`**: `3.14f`. Udskriv variablen.
+Gem 3,14 i en `float`-variabel, og udskriv den.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 7: ");
-Console.WriteLine("Lav en variabel af typen float og tildel den en værdi af 3 + 0,14 (brug f-suffix: 3.14f).");
-Console.WriteLine("Udskriv variablen til konsollen.");
-// TODO: Lav opgave 7 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
-float piApprox = 3.14f;
-Console.WriteLine(piApprox);
+float pi = 3.14f;
+Console.WriteLine(pi);
 ```
 
 :::
 
----
+:::feedback
+tip: Skriv et lille f lige efter tallet, så C# læser det som en float.
+test: Prøv 1.5f. Værdien skal nu være 1,5.
+output: 3.14
+:::
 
-## Opgave 8 — `char`
+## Ét tegn med char
 
 :::exercise level="begynder"
 
-Lav en **char** med det **store** første bogstav i alfabetet (`'A'`). Udskriv den.
+Gem det store bogstav A i en `char`-variabel, og udskriv den.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 8: ");
-Console.WriteLine("Lav en variabel af typen char og tildel den en værdi af det første bogstav i alfabetet (Det skal være stort!)");
-Console.WriteLine("Udskriv variablen til konsollen.");
-// TODO: Lav opgave 8 herunder!
+// Skriv din kode her
 ```
 :::
 
@@ -253,32 +245,39 @@ Console.WriteLine(letter);
 
 :::
 
----
+:::feedback
+tip: Brug enkelte anførselstegn omkring ét tegn.
+test: Skift A til Ø. Konsollen skal vise Ø.
+output: A
+:::
 
-## Opgave 9 — `decimal`
+## Et beløb med decimal
 
 :::exercise level="begynder"
 
-Lav en **decimal** med værdien **100,5**. Brug suffix **`m`**: `100.5m`. Udskriv variablen.
+Gem beløbet 100,5 i en `decimal`-variabel, og udskriv den.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Opgave 9: ");
-Console.WriteLine("Lav en variabel af typen decimal og tildel den en værdi af 100,5 (brug m-suffix: 100.5m).");
-Console.WriteLine("Udskriv variablen til konsollen.");
-// TODO: Lav opgave 9 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
-decimal amount = 100.5m;
-Console.WriteLine(amount);
+decimal price = 100.5m;
+Console.WriteLine(price);
 ```
 
+:::
+
+:::feedback
+tip: Sæt et lille m lige efter tallet, så C# læser det som en decimal.
+test: Prøv 19.95m. Beløbet skal være 19,95.
+output: 100.5
 :::
 
 :::git-step

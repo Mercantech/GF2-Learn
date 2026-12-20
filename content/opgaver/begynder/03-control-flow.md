@@ -1,37 +1,28 @@
 ---
-title: "Control flow"
+title: "Betingelser"
 order: 3
 difficulty: begynder
 category: logik
 related_pensum: [04-betingelser]
 kompetencemaal:
-  - "Kan bruge if, else if og else til at styre programflow"
-  - "Kan bruge switch og ternary operator (? :) i passende situationer"
+  - "Kan styre et program med if, else if og else"
+  - "Kan vælge mellem switch og den ternære operator (? :)"
   - "Kan kombinere betingelser med brugerinput i små programmer"
 ---
 
-# Kapitel 3 — Control flow
-
-Seks opgaver om **if/else**, **switch**, **ternary** og to mini-projekter. Skriv din kode **efter `// TODO`** i editoren under hver opgave.
-
-:::callout type="tip"
-Læs pensum [Betingelser og brugerinput](/curriculum/04-betingelser). Ved opgaver med input kan du ændre testværdier i `// gf2-input:`-linjerne og trykke **Kør** igen.
-:::
-
----
-
-## Opgave 1 — `if` / `else` (18+)
+## Er du fyldt 18?
 
 :::exercise level="begynder"
 
-Lav et program, der tjekker om en værdi er **højere eller lavere end 18**. Brug **if/else**. Værdien kan du skrive fast i koden eller hente med `Console.ReadLine()`.
+Brug `if` og `else` til at vise `18 eller derover` eller `Under 18`. Brug `age` i koden, eller læs alderen med `Console.ReadLine()`.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Lav et program som tjekker om en værdi er højere eller lavere end 18. Brug if/else.");
-// TODO: Lav opgave 1 herunder!
+int age = 20;
+
+// Skriv din kode her
 ```
 :::
 
@@ -39,29 +30,34 @@ Console.WriteLine("Lav et program som tjekker om en værdi er højere eller lave
 
 ```csharp
 int age = 20;
-if (age > 18)
-    Console.WriteLine("Ud og hakke stifter 🍻");
+
+if (age >= 18)
+    Console.WriteLine("18 eller derover");
 else
-    Console.WriteLine("Hjem til Disney Sjov 🐭");
+    Console.WriteLine("Under 18");
 ```
 
 :::
 
----
+:::feedback
+tip: Overvej, hvilken af de to grupper en 18-årig hører til.
+test: Prøv 17 og 18. Kun 17 skal give Under 18.
+output: 18 eller derover
+:::
 
-## Opgave 2 — Lige eller ulige (`if` / `else`)
+## Lige eller ulige med if
 
 :::exercise level="begynder"
 
-Lav et program, der tjekker om en værdi er **lige eller ulige**. Brug **if** og **else**.
+Brug `if` og `else` til at udskrive `Lige` eller `Ulige` for tallet i `number`.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Lav et program som tjekker om en værdi er lige eller ulige. Brug if og else.");
 int number = 7;
-// TODO: Lav opgave 2 herunder!
+
+// Skriv din kode her
 ```
 :::
 
@@ -69,6 +65,7 @@ int number = 7;
 
 ```csharp
 int number = 7;
+
 if (number % 2 == 0)
     Console.WriteLine("Lige");
 else
@@ -77,21 +74,25 @@ else
 
 :::
 
----
+:::feedback
+tip: Operatoren % giver resten efter division. Hvilken rest får du, når du deler et lige tal med 2?
+test: Prøv 0. Du skal få Lige.
+output: Ulige
+:::
 
-## Opgave 3 — Lige eller ulige (`switch`)
+## Lige eller ulige med switch
 
 :::exercise level="begynder"
 
-Lav et program, der tjekker om en værdi er **lige eller ulige** — denne gang med **switch** (fx på `tal % 2`).
+Brug `switch` til at udskrive `Lige` eller `Ulige` for tallet i `number`.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Lav et program som tjekker om en værdi er lige eller ulige – men denne gang ved at bruge switch.");
 int number = 8;
-// TODO: Lav opgave 3 herunder!
+
+// Skriv din kode her
 ```
 :::
 
@@ -99,6 +100,7 @@ int number = 8;
 
 ```csharp
 int number = 8;
+
 switch (number % 2)
 {
     case 0:
@@ -112,21 +114,25 @@ switch (number % 2)
 
 :::
 
----
+:::feedback
+tip: Undersøg resten ved division med 2. Brug default til de rester, der er forskellige fra nul.
+test: Prøv -3. Du skal få Ulige.
+output: Lige
+:::
 
-## Opgave 4 — Ternary (`? :`)
+## Lige eller ulige på én linje
 
 :::exercise level="begynder"
 
-Lav et program, der tjekker om en værdi er **lige eller ulige** — brug **ternary operator** (`? :`).
+Vælg mellem `Lige` og `Ulige` med den ternære operator `? :`. Udskriv resultatet for `number`.
 
 :::
 
 :::code-playground
 ```csharp
-Console.WriteLine("Lav et program som tjekker om en værdi er lige eller ulige – brug ternary operator ( ? : ).");
 int number = 5;
-// TODO: Lav opgave 4 herunder!
+
+// Skriv din kode her
 ```
 :::
 
@@ -134,19 +140,24 @@ int number = 5;
 
 ```csharp
 int number = 5;
+
 string result = number % 2 == 0 ? "Lige" : "Ulige";
 Console.WriteLine(result);
 ```
 
 :::
 
----
+:::feedback
+tip: Skriv betingelsen før spørgsmålstegnet. Den første værdi vælges, når betingelsen er sand.
+test: Prøv 10 og 11. Du skal få Lige og derefter Ulige.
+output: Ulige
+:::
 
-## Opgave 5 — Mini-projekt: Quiz
+## Quiz med tre spørgsmål
 
 :::exercise level="begynder"
 
-Lav et program, der stiller brugeren **tre spørgsmål** (du vælger selv spørgsmål og rigtige svar). Tjek hvert svar med **if/else** og udskriv til sidst, hvor mange rigtige brugeren fik.
+Stil tre valgfrie spørgsmål, og læs ét svar ad gangen. Tjek hvert svar med `if` og `else`, og udskriv til sidst antallet af rigtige svar.
 
 :::
 
@@ -155,87 +166,109 @@ Lav et program, der stiller brugeren **tre spørgsmål** (du vælger selv spørg
 // gf2-input: svar1: København
 // gf2-input: svar2: 4
 // gf2-input: svar3: true
-Console.WriteLine("Mini-projekt: Simpelt quiz-spil");
-Console.WriteLine("Opgave:");
-Console.WriteLine("Lav et program, der stiller brugeren tre spørgsmål (du vælger selv spørgsmål og svar).");
-Console.WriteLine("Brugeren skal indtaste sit svar til hvert spørgsmål.");
-Console.WriteLine("Programmet skal tjekke, om svaret er rigtigt eller forkert, og til sidst udskrive, hvor mange rigtige brugeren fik.");
-Console.WriteLine("Tip: Brug variabler til at gemme point og svar, og if/else til at tjekke svarene.");
-// TODO: Lav opgave 5 herunder!
+
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
-int point = 0;
+// gf2-input: svar1: København
+// gf2-input: svar2: 4
+// gf2-input: svar3: true
 
-Console.WriteLine("Hovedstad i Danmark?");
-string s1 = Console.ReadLine()!;
-if (s1.Trim().Equals("København", StringComparison.OrdinalIgnoreCase))
-    point++;
+int points = 0;
 
-Console.WriteLine("Hvor mange er 2 + 2?");
-if (int.TryParse(Console.ReadLine(), out int s2) && s2 == 4)
-    point++;
+Console.WriteLine("Hvad er Danmarks hovedstad?");
+string answer1 = Console.ReadLine()!.Trim();
+if (answer1.Equals("København", StringComparison.OrdinalIgnoreCase))
+    points++;
+else
+    Console.WriteLine("Hovedstaden er København.");
+
+Console.WriteLine("Hvad er 2 + 2?");
+string answer2 = Console.ReadLine()!.Trim();
+if (answer2 == "4")
+    points++;
+else
+    Console.WriteLine("2 + 2 giver 4.");
 
 Console.WriteLine("Er C# et programmeringssprog? (true/false)");
-if (bool.TryParse(Console.ReadLine(), out bool s3) && s3)
-    point++;
+string answer3 = Console.ReadLine()!.Trim();
+if (answer3.Equals("true", StringComparison.OrdinalIgnoreCase))
+    points++;
+else
+    Console.WriteLine("Ja, C# er et programmeringssprog.");
 
-Console.WriteLine($"Du fik {point} rigtige ud af 3.");
+Console.WriteLine($"Du fik {points} af 3 rigtige.");
 ```
 
 :::
 
----
+:::feedback
+tip: Start med 0 point. Læg kun et point til, når svaret er rigtigt.
+test: Giv ét forkert og to rigtige svar. Du skal få 2 af 3.
+:::
 
-## Opgave 6 — Mini-projekt: Karakter-feedback
+## Feedback på en karakter
 
 :::exercise level="begynder"
 
-Lav et program, hvor brugeren indtaster en **karakter** (fx 12, 10, 7, 4, 02, 00 eller -3). Giv passende feedback med **if/else** eller **switch** (fx «Super flot!», «Godt klaret», «Du kan gøre det bedre»).
+Læs en karakter fra 7-trinsskalaen. Giv kort feedback med `if` og `else` eller `switch`. Vis en fejl ved ugyldige karakterer.
 
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: 10
-Console.WriteLine("Mini-projekt: Karakter-feedback");
-Console.WriteLine("Opgave:");
-Console.WriteLine("Lav et program, hvor brugeren indtaster en karakter (fx 12, 10, 7, 4, 02, 00 eller -3).");
-Console.WriteLine("Programmet skal give en passende feedback baseret på karakteren.");
-Console.WriteLine("Brug if/else eller switch til at vælge feedbacken.");
-Console.WriteLine("Ekstra: Indtast flere karakterer og regn gennemsnittet ud.");
-// TODO: Lav opgave 6 herunder!
+
+// Skriv din kode her
 ```
 :::
 
 :::solution
 
 ```csharp
-Console.Write("Indtast karakter: ");
-int grade = int.Parse(Console.ReadLine()!);
+// gf2-input: 10
 
-if (grade >= 10)
-    Console.WriteLine("Super flot!");
-else if (grade >= 7)
-    Console.WriteLine("Godt klaret!");
-else if (grade >= 4)
-    Console.WriteLine("Du kan gøre det bedre.");
-else
-    Console.WriteLine("Brug for ekstra støtte — spørg læreren.");
+Console.Write("Karakter: ");
+string grade = Console.ReadLine()!.Trim();
 
-// Ekstra: gennemsnit af flere karakterer
-// int sum = 0, count = 0;
-// while (count < 3) { ... sum += grade; count++; }
-// Console.WriteLine($"Gennemsnit: {(double)sum / count:F2}");
+switch (grade)
+{
+    case "12":
+    case "10":
+        Console.WriteLine("Flot arbejde! Prøv en sværere opgave.");
+        break;
+    case "7":
+    case "4":
+        Console.WriteLine("Bestået. Gennemgå dine fejl og ret én ad gangen.");
+        break;
+    case "02":
+    case "2":
+        Console.WriteLine("Bestået. Øv dig på den del, du var mest i tvivl om.");
+        break;
+    case "00":
+    case "0":
+    case "-3":
+        Console.WriteLine("Ikke bestået. Bed din lærer om hjælp til næste forsøg.");
+        break;
+    default:
+        Console.WriteLine("Ugyldig karakter.");
+        break;
+}
 ```
 
 :::
 
+:::feedback
+tip: Flere karakterer kan dele samme besked. Husk, at 02 er bestået.
+test: 02 er bestået, 00 er ikke bestået. Kan du også beregne gennemsnittet af 7 og 10? Det er 8,5.
+:::
+
 :::git-step
-commit: "feat: opgaver kapitel 3 control flow"
+commit: "feat: opgaver kapitel 3 betingelser"
 branch: main
 :::
 

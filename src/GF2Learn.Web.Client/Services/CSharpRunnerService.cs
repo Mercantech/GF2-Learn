@@ -39,7 +39,8 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
         IReadOnlyList<string>? stdinOverride,
         bool showStdinTraceInOutput,
         bool wrapExerciseMethod,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool exerciseDiagnostics = false)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -70,13 +71,14 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
             }
 
             var references = coreRefs.AddRange(extraMetadata);
-            var prepared = PlaygroundSourceBuilder.Prepare(code);
+            var prepared = PlaygroundSourceBuilder.Prepare(code, mapEditorLines: exerciseDiagnostics && !wrapExerciseMethod);
             if (stdinOverride is not null)
                 prepared = prepared with { StdinLines = stdinOverride };
 
             var source = wrapExerciseMethod
                 ? PlaygroundSourceBuilder.BuildExerciseMethodEntryPointSource(code, showStdinTraceInOutput)
-                : PlaygroundSourceBuilder.BuildEntryPointSource(prepared, showStdinTraceInOutput);
+                : PlaygroundSourceBuilder.BuildEntryPointSource(prepared, showStdinTraceInOutput,
+                    propagateRuntimeErrors: exerciseDiagnostics);
             var tree = CSharpSyntaxTree.ParseText(
                 source,
                 CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.CSharp12));
@@ -99,7 +101,9 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
                 return new RunResult
                 {
                     Success = false,
-                    Error = FormatDiagnostics(emitResult.Diagnostics),
+                    Error = exerciseDiagnostics
+                        ? FormatExerciseDiagnostic(emitResult.Diagnostics, code)
+                        : FormatDiagnostics(emitResult.Diagnostics),
                     Elapsed = sw.Elapsed
                 };
             }
@@ -114,7 +118,7 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
 
             using var runCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             runCts.CancelAfter(RunTimeoutMs);
-            var output = await Task.Run(() => InvokeRun(method), runCts.Token);
+            var output = await Task.Run(() => InvokeRun(method, unwrap: !exerciseDiagnostics), runCts.Token);
             sw.Stop();
             var normalizedOutput = NormalizeOutput(output);
             bool? expectedMatch = string.IsNullOrWhiteSpace(expectedOutput)
@@ -147,19 +151,21 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
             return new RunResult
             {
                 Success = false,
-                Error = FormatExceptionMessage(ex),
+                Error = exerciseDiagnostics && ex is TargetInvocationException { InnerException: { } cause }
+                    ? FormatExerciseException(cause)
+                    : FormatExceptionMessage(ex),
                 Elapsed = sw.Elapsed
             };
         }
     }
 
-    private static string InvokeRun(MethodInfo method)
+    private static string InvokeRun(MethodInfo method, bool unwrap = true)
     {
         try
         {
             return method.Invoke(null, null) as string ?? string.Empty;
         }
-        catch (TargetInvocationException ex)
+        catch (TargetInvocationException ex) when (unwrap)
         {
             throw ex.InnerException ?? ex;
         }
@@ -176,6 +182,23 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
         return string.IsNullOrWhiteSpace(current?.Message)
             ? current?.GetType().Name ?? "Ukendt fejl"
             : current.Message;
+    }
+
+    private static string FormatExerciseException(Exception ex)
+    {
+        var advice = ex switch
+        {
+            DivideByZeroException => "Tjek, at du ikke dividerer med nul.",
+            FormatException or InvalidOperationException { Message: "Input string was not in a correct format." }
+                => "Tjek, at dit input passer til den type, du vil læse.",
+            IndexOutOfRangeException or ArgumentOutOfRangeException
+                => "Tjek dit indeks. Det første element har indeks 0.",
+            NullReferenceException => "Tjek, om en variabel er null, før du bruger den.",
+            KeyNotFoundException => "Tjek, om nøglen findes i din Dictionary.",
+            OverflowException => "Tjek, om tallet er for stort eller for lille til typen.",
+            _ => "Programmet stoppede under kørslen."
+        };
+        return $"{advice}\n{ex.GetType().Name} · {FormatExceptionMessage(ex)}";
     }
 
     private static string NormalizeOutput(string value) =>
@@ -568,6 +591,47 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
 
     public Task WarmupAsync(CancellationToken cancellationToken = default) =>
         referenceResolver.GetCoreReferencesAsync(cancellationToken);
+
+    private static string FormatExerciseDiagnostic(IEnumerable<Diagnostic> diagnostics, string code)
+    {
+        var lineCount = code.Count(c => c == '\n') + 1;
+        int? EditorLine(Diagnostic diagnostic)
+        {
+            var span = diagnostic.Location.GetMappedLineSpan();
+            var line = span.StartLinePosition.Line + 1;
+            return span.Path == PlaygroundSourceBuilder.EditorPath && line <= lineCount ? line : null;
+        }
+
+        // Roslyn sees extracted types before the executable code. Prioritise the
+        // first error in the editor, and never present a wrapper line as the pupil's.
+        var error = diagnostics
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .OrderBy(d => EditorLine(d) ?? int.MaxValue)
+            .FirstOrDefault();
+        if (error is null)
+            return "Ukendt kompileringsfejl.";
+
+        var advice = error.Id switch
+        {
+            "CS1002" => "Der mangler et semikolon.",
+            "CS0103" => "Tjek stavning, store og små bogstaver, og om navnet er erklæret.",
+            "CS0029" or "CS0266" => "Værdien passer ikke til typen. Tjek, om du skal konvertere den.",
+            "CS0019" => "Tjek, om operatoren kan bruges med de to værdier.",
+            "CS1001" => "Der mangler et navn.",
+            "CS1010" or "CS1039" => "Luk teksten med et anførselstegn.",
+            "CS1026" => "Der mangler en afsluttende parentes ).",
+            "CS1513" => "Tjek, om der mangler en afsluttende krølleparentes }.",
+            "CS1525" => "Tjek, om der mangler en værdi eller står et ekstra tegn.",
+            "CS0128" or "CS0136" => "Navnet er allerede i brug. Vælg et andet, eller brug den eksisterende variabel.",
+            "CS0165" => "Giv variablen en værdi, før du bruger den.",
+            "CS0246" => "Tjek typens navn og brugen af store og små bogstaver.",
+            "CS0117" or "CS1061" => "Tjek, om metoden eller egenskaben findes på typen.",
+            "CS1503" => "Tjek, hvilken type metoden forventer som argument.",
+            _ => "Se compilerens besked, og ret den første fejl."
+        };
+        var prefix = EditorLine(error) is { } line ? $"Linje {line} · " : "";
+        return $"{prefix}{advice}\n{error.Id} {error.GetMessage()}";
+    }
 
     private static string FormatDiagnostics(IEnumerable<Diagnostic> diagnostics)
     {

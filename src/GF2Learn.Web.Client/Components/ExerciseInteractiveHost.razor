@@ -1,156 +1,188 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
-@using System.Net.Http.Json
 @using GF2Learn.Web.Client.Models
-@using GF2Learn.Web.Client.Services
 @inject NavigationManager Navigation
+@inject IJSRuntime Js
+@implements IAsyncDisposable
 
-@if (_parts.Length > 1)
+@if (Parts.Count > 0)
 {
-    <nav class="exercise-jumps" aria-label="Gå til opgavedel">
-        <span>Gå til del</span>
-        @foreach (var part in _parts)
-        {
-            var number = part.PartIndex + 1;
-            var verified = IsPartVerified(part.PartIndex);
-            <a href="@($"{Navigation.Uri.Split('#')[0]}#del-{number}")"
-               class="@(verified ? "is-verified" : null)"
-               aria-label="@($"Opgavedel {number}{(verified ? ", godkendt" : "")}")">
+    <nav class="exercise-jumps" aria-label="Opgaver i kapitlet" data-enhance-nav="false">
+        <span class="step-counter">Opgave @(_active + 1) af @Parts.Count</span>
+        <div class="exercise-steps">
+            @foreach (var part in Parts)
+            {
+                var verified = _verified.Contains(part.PartIndex);
+                var number = part.PartIndex + 1;
+                var label = $"{number}. {part.Title}{(verified ? ", godkendt" : "")}";
+                <a href="@Link(part.PartIndex)" title="@label" aria-label="@label"
+                   class="@(verified ? "is-verified" : null)"
+                   aria-current="@(part.PartIndex == _active ? "step" : null)">
+                    @if (verified)
+                    {
+                        <UiIcon Name="check" />
+                    }
+                    else
+                    {
+                        @number
+                    }
+                </a>
+            }
+        </div>
+        <div class="exercise-mobile">
+            <label class="picker-label">
+                Opgave @(_active + 1) af @Parts.Count <UiIcon Name="chevron-down" />
+                <select class="exercise-picker" aria-label="Vælg opgave" value="@_active" @onchange="PickAsync">
+                    @foreach (var part in Parts)
+                    {
+                        <option value="@part.PartIndex">@($"{part.PartIndex + 1}. {part.Title}{(_verified.Contains(part.PartIndex) ? " (godkendt)" : "")}")</option>
+                    }
+                </select>
+            </label>
+            @if (_active > 0)
+            {
+                <a href="@Link(_active - 1)" aria-label="Forrige opgave"><UiIcon Name="chevron-left" /></a>
+            }
+            @if (_active < Parts.Count - 1)
+            {
+                <a href="@Link(_active + 1)" aria-label="Næste opgave"><UiIcon Name="chevron-right" /></a>
+            }
+        </div>
+    </nav>
+
+    @foreach (var part in Parts.Where(p => _visited.Contains(p.PartIndex)))
+    {
+        var index = part.PartIndex;
+        var verified = _verified.Contains(index);
+        <section @key="index" id="@($"del-{index + 1}")" hidden="@(index != _active)"
+                 aria-labelledby="@($"task-{index}")" class="exercise-part exercise-part-ide @(verified ? "exercise-part-complete" : null)"
+                 data-part-index="@index" data-content-slug="@ContentSlug">
+            <div class="exercise-brief">
+                <h2 tabindex="-1" id="@($"task-{index}")">@(part.Title.Length > 0 ? part.Title : $"Opgave {index + 1}")</h2>
                 @if (verified)
                 {
-                    <UiIcon Name="check" />
+                    <span class="exercise-approved" title="Du har fået en løsning på opgaven godkendt af Vatson">
+                        <UiIcon Name="check" /> Godkendt
+                    </span>
                 }
-                @number
+            </div>
+            <div class="exercise-task">@((MarkupString)part.TaskHtml)</div>
+            <ExercisePartEditor ContentSlug="@ContentSlug"
+                                PartIndex="@index"
+                                InitialCode="@part.Code"
+                                Tip="@part.Tip"
+                                Test="@part.Test"
+                                ExpectedOutput="@part.ExpectedOutput"
+                                IsGuest="@_isGuest"
+                                SavedCode="@(SavedParts.FirstOrDefault(p => p.PartIndex == index)?.AnswerText)"
+                                OnVerified="() => HandleVerifiedAsync(index)" />
+            @if (part.SolutionHtml.Length > 0)
+            {
+                @((MarkupString)part.SolutionHtml)
+            }
+        </section>
+    }
+
+    <nav class="exercise-pager" aria-label="Bladr mellem opgaver" data-enhance-nav="false">
+        @if (_active > 0)
+        {
+            <a class="step-back" href="@Link(_active - 1)"><UiIcon Name="arrow-left" /> Forrige</a>
+        }
+        @if (!_isGuest)
+        {
+            <span class="step-progress" role="status">@_verified.Count af @Parts.Count godkendt</span>
+        }
+        @if (_active + 1 < Parts.Count)
+        {
+            <a href="@Link(_active + 1)" class="step-forward">Næste opgave <UiIcon Name="arrow-right" /></a>
+        }
+        else
+        {
+            <a href="@(NextHref ?? "/exercises")" title="@NextTitle" class="step-forward">
+                @(NextHref is null ? "Alle kapitler" : "Næste kapitel") <UiIcon Name="arrow-right" />
             </a>
         }
     </nav>
-}
-
-@foreach (var segment in _segments)
-{
-    @if (segment is ExercisePartSegment part)
+    @if (_active == Parts.Count - 1 && !string.IsNullOrWhiteSpace(Chapter.NotesHtml))
     {
-        <section id="@($"del-{part.PartIndex + 1}")" tabindex="-1" class="exercise-part exercise-part-ide" data-part-index="@part.PartIndex" data-content-slug="@ContentSlug">
-            @((MarkupString)part.CardHtml)
-            <ExercisePartEditor @key="@($"{ContentSlug}-{part.PartIndex}")"
-                                ContentSlug="@ContentSlug"
-                                PartIndex="@part.PartIndex"
-                                InitialCode="@part.Code"
-                                IsGuest="@_isGuest"
-                                SavedCode="@GetSavedCode(part.PartIndex)"
-                                IsVerified="@IsPartVerified(part.PartIndex)"
-                                OnSaved="HandleSavedAsync"
-                                OnVerified="() => HandleVerifiedAsync(part.PartIndex)" />
-        </section>
-    }
-    else if (segment is HtmlSegment html)
-    {
-        @((MarkupString)html.Html)
+        <div class="exercise-notes">@((MarkupString)Chapter.NotesHtml)</div>
     }
 }
 
 @code {
     [Parameter, EditorRequired] public string ContentSlug { get; set; } = "";
-    [Parameter] public IReadOnlyList<ExerciseBlockTransfer> Blocks { get; set; } = [];
+    [Parameter, EditorRequired] public ExerciseChapter Chapter { get; set; } = default!;
+    [Parameter] public string? NextHref { get; set; }
+    [Parameter] public string? NextTitle { get; set; }
     [Parameter] public IReadOnlyList<ExercisePartAnswerDto> SavedParts { get; set; } = [];
     [Parameter] public IReadOnlyList<ExercisePartVerificationDto> VerifiedParts { get; set; } = [];
-    [Parameter] public EventCallback OnProgressChanged { get; set; }
 
-    [Inject] private IJSRuntime Js { get; set; } = default!;
-    [Inject] private IHttpClientFactory HttpClientFactory { get; set; } = default!;
-
-    private IReadOnlyList<ExercisePageSegment> _segments = [];
-    private ExercisePartSegment[] _parts = [];
+    private IReadOnlyList<ExercisePart> Parts => Chapter.Parts;
+    private readonly HashSet<int> _visited = [];
+    private readonly HashSet<int> _verified = [];
+    private DotNetObjectReference<ExerciseInteractiveHost>? _reference;
     private bool _isGuest;
-    private readonly HashSet<int> _newlyVerified = [];
-    private List<ExercisePartAnswerDto> _resolvedParts = [];
+    private int _active;
+    private int _start;
+    private bool _focusTask;
 
-    protected override void OnParametersSet()
+    protected override void OnInitialized()
     {
-        _segments = ExerciseSegmentBuilder.Build(Blocks);
-        _parts = _segments.OfType<ExercisePartSegment>().ToArray();
-        if (SavedParts.Count > 0)
-            _resolvedParts = SavedParts.ToList();
+        _verified.UnionWith(VerifiedParts.Where(p => p.IsSolved && p.PartIndex >= 0 && p.PartIndex < Parts.Count)
+            .Select(p => p.PartIndex));
+        _start = Parts.FirstOrDefault(p => !_verified.Contains(p.PartIndex))?.PartIndex ?? 0;
+        var browser = (IJSInProcessRuntime)Js;
+        _isGuest = browser.Invoke<bool>("gf2ExerciseProgress.isGuest");
+        _active = ResolvePart(browser.Invoke<string>("gf2ExercisePage.currentHash"));
+        _visited.Add(_active);
     }
 
-    protected override async Task OnInitializedAsync()
+    private string Link(int index) => $"{Navigation.Uri.Split('#')[0]}#del-{index + 1}";
+
+    private int ResolvePart(string hash) =>
+        hash.StartsWith("#del-", StringComparison.Ordinal) && int.TryParse(hash.AsSpan(5), out var number)
+        && number > 0 && number <= Parts.Count ? number - 1 : _start;
+
+    private async Task PickAsync(ChangeEventArgs args)
     {
-        if (_resolvedParts.Count > 0)
-            return;
+        if (int.TryParse(args.Value?.ToString(), out var index) && index >= 0 && index < Parts.Count)
+            await Js.InvokeVoidAsync("gf2ExercisePage.goTo", index + 1);
+    }
 
-        // This component runs in WebAssembly only. Resolve guest mode before
-        // mounting the individual editors so they can skip version lookups.
-        if (Js is IJSInProcessRuntime browser)
-        {
-            _isGuest = browser.Invoke<bool>("gf2ExerciseProgress.isGuest");
-            if (_isGuest)
-                return;
-        }
-
-        await ReloadLocalPartsAsync();
-        if (_resolvedParts.Count > 0)
-            StateHasChanged();
+    [JSInvokable]
+    public void OnHashChanged(string hash)
+    {
+        var index = ResolvePart(hash);
+        if (_active == index) return;
+        _active = index;
+        _visited.Add(index);
+        _focusTask = true;
+        StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
-            return;
-
-        try
+        if (firstRender)
         {
-            await Js.InvokeVoidAsync("gf2ExercisePage.startWatching");
+            _reference = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("gf2ExercisePage.connect", _reference);
         }
-        catch
+        if (_focusTask)
         {
-            /* script may not be loaded */
+            _focusTask = false;
+            await Js.InvokeVoidAsync("gf2ExercisePage.focusTask");
         }
     }
 
-    private string? GetSavedCode(int partIndex) =>
-        _resolvedParts.FirstOrDefault(p => p.PartIndex == partIndex)?.AnswerText;
-
-    private bool IsPartVerified(int partIndex) =>
-        _newlyVerified.Contains(partIndex) || VerifiedParts.Any(v => v.PartIndex == partIndex && v.IsSolved);
-
-    private async Task HandleSavedAsync()
+    private async Task HandleVerifiedAsync(int index)
     {
-        await ReloadLocalPartsAsync();
-        await OnProgressChanged.InvokeAsync();
+        if (_verified.Add(index) && _verified.Count == Parts.Count)
+            await Js.InvokeVoidAsync("gf2ExerciseProgress.markExerciseCompleteInNav", ContentSlug);
     }
 
-    private async Task HandleVerifiedAsync(int partIndex)
+    public async ValueTask DisposeAsync()
     {
-        _newlyVerified.Add(partIndex);
-        try
-        {
-            await Js.InvokeVoidAsync("gf2ExerciseProgress.markPartComplete", ContentSlug, partIndex);
-        }
-        catch
-        {
-            // Editor shows verified state locally
-        }
-
-        await OnProgressChanged.InvokeAsync();
-    }
-
-    private async Task ReloadLocalPartsAsync()
-    {
-        try
-        {
-            var client = HttpClientFactory.CreateClient("GF2LearnApi");
-            var response = await client.GetAsync(
-                $"/api/progress/exercise/{Uri.EscapeDataString(ContentSlug)}");
-
-            if (!response.IsSuccessStatusCode)
-                return;
-
-            var loaded = await response.Content.ReadFromJsonAsync<List<ExercisePartAnswerDto>>();
-            if (loaded is not null)
-                _resolvedParts = loaded;
-        }
-        catch
-        {
-            // Server-rendered SavedParts may still apply on full page load
-        }
+        if (_reference is null) return;
+        await Js.InvokeVoidAsync("gf2ExercisePage.disconnect");
+        _reference.Dispose();
     }
 }

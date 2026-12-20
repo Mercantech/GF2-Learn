@@ -30,7 +30,7 @@ public sealed partial class ContentPreprocessor(ContentService content)
                 "callout" => BuildCallout(args, body),
                 "git-step" => BuildGitStep(body),
                 "solution" => BuildSolution(body),
-                "code-playground" => string.Empty,
+                "code-playground" or "feedback" => string.Empty,
                 "video-list" => BuildVideoList(body),
                 "related-pensum" => BuildRelatedPensum(body),
                 "exercise" => BuildExercise(args, body, contentSlug, exercisePartIndex++),
@@ -44,18 +44,6 @@ public sealed partial class ContentPreprocessor(ContentService content)
     {
         var type = ParseArg(args, "type") ?? "info";
         return $"<div class=\"callout callout-{WebUtility.HtmlEncode(type)}\">{RenderInlineMarkdown(body)}</div>\n\n";
-    }
-
-    public string BuildExerciseCardHtml(string args, string body)
-    {
-        var level = ParseArg(args, "level") ?? "begynder";
-        return $"""
-            <div class="exercise-card" data-level="{WebUtility.HtmlEncode(level)}">
-            <p class="exercise-label">Opgave på {WebUtility.HtmlEncode(level)}niveau</p>
-            {RenderInlineMarkdown(body)}
-            </div>
-
-            """;
     }
 
     public string BuildSolutionHtml(string body) => BuildSolution(body);

@@ -1,5 +1,5 @@
 ---
-title: "Strings"
+title: "Tekst og strenge"
 order: 10
 difficulty: begynder
 category: strings
@@ -11,257 +11,244 @@ kompetencemaal:
   - "Kan lave simpel validering af brugerinput"
 ---
 
-# Kapitel 9 — Strings
-
-Otte opgaver om **strenge** — læsning, søgning, opdeling og validering. Skriv din kode **efter `// TODO`** i editoren.
-
-:::callout type="tip"
-En **string** er en sekvens af tegn. Mange metoder findes på `string`-objektet — se også pensum [Variabler og datatyper](/curriculum/02-variabler-og-datatyper). Ved input: `// gf2-input:`.
-:::
-
----
-
-## Opgave 1 — Længde og case
+## Tekstens længde og bogstaver
 
 :::exercise level="begynder"
-
-Bed om en **streng** fra brugeren. Udskriv **længden**, strengen i **STORE** og **små** bogstaver.
-
+Læs en tekst. Udskriv længden, teksten med store bogstaver og teksten med små bogstaver på hver sin linje.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: Hej Verden
-Console.WriteLine("Opgave 1:");
-Console.WriteLine("Udskriv længde, ToUpper og ToLower.");
-// TODO: Lav opgave 1 herunder!
+string text = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("Tekst: ");
-string text = Console.ReadLine()!;
-Console.WriteLine($"Længde: {text.Length}");
+// gf2-input: Hej Verden
+string text = Console.ReadLine() ?? "";
+Console.WriteLine(text.Length);
 Console.WriteLine(text.ToUpper());
 Console.WriteLine(text.ToLower());
 ```
-
 :::
 
----
+:::feedback
+tip: Length er en egenskab. ToUpper og ToLower er metoder, der giver dig en ny tekst.
+test: Prøv Hej. Du skal få 3, HEJ og hej på tre linjer.
+output: 10\nHEJ VERDEN\nhej verden
+:::
 
-## Opgave 2 — `Contains` og `StartsWith`
+## Find tegn i teksten
 
 :::exercise level="begynder"
-
-Tjek om en tekst **indeholder** ordet «C#» og om den **starter med** «GF».
-
+Tjek med `Contains`, om teksten indeholder `C#`, og med `StartsWith`, om den begynder med `GF`. Svar `Ja` eller `Nej` på to separate linjer.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: GF2 lærer C# og Git
-Console.WriteLine("Opgave 2:");
-Console.WriteLine("Brug Contains og StartsWith.");
-// TODO: Lav opgave 2 herunder!
+string text = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("Tekst: ");
-string text = Console.ReadLine()!;
-Console.WriteLine(text.Contains("C#") ? "Indeholder C#" : "Indeholder ikke C#");
-Console.WriteLine(text.StartsWith("GF") ? "Starter med GF" : "Starter ikke med GF");
+// gf2-input: GF2 lærer C# og Git
+string text = Console.ReadLine() ?? "";
+Console.WriteLine(text.Contains("C#") ? "Ja" : "Nej");
+Console.WriteLine(text.StartsWith("GF") ? "Ja" : "Nej");
 ```
-
 :::
 
----
+:::feedback
+tip: Lav to uafhængige tjek. Begge kan være sande på én gang.
+test: Prøv »C# på GF2«. Svarene skal være Ja og Nej.
+output: Ja\nJa
+:::
 
-## Opgave 3 — `Substring`
+## Hent begyndelsen og slutningen
 
 :::exercise level="begynder"
-
-Udskriv de **første 3 tegn** og **de sidste 4 tegn** af en streng (antag strengen er lang nok).
-
+Brug `Substring` på en tekst med mindst fire tegn. Udskriv de første tre tegn og de sidste fire på hver sin linje.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: Programmering
-Console.WriteLine("Opgave 3:");
-Console.WriteLine("Brug Substring til start og slut af streng.");
-// TODO: Lav opgave 3 herunder!
+string text = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("Tekst: ");
-string text = Console.ReadLine()!;
-Console.WriteLine(text.Substring(0, 3));
-Console.WriteLine(text.Substring(text.Length - 4));
+// gf2-input: Programmering
+string text = Console.ReadLine() ?? "";
+if (text.Length < 4)
+    Console.WriteLine("Skriv mindst fire tegn.");
+else
+{
+    Console.WriteLine(text.Substring(0, 3));
+    Console.WriteLine(text.Substring(text.Length - 4));
+}
 ```
-
 :::
 
----
+:::feedback
+tip: Første tegn har indeks 0. Tæl fire pladser tilbage fra tekstens længde for at finde den sidste del.
+test: Med ABCDEFG skal du få ABC og DEFG.
+output: Pro\nring
+:::
 
-## Opgave 4 — `Split`
+## Del en navneliste
 
 :::exercise level="begynder"
-
-Bed om en linje med **navne adskilt af komma**. Split strengen og udskriv **hvert navn** på sin egen linje.
-
+Læs en linje med navne adskilt af kommaer. Brug `Split`, og udskriv ét navn pr. linje uden mellemrum i kanterne.
 :::
 
 :::code-playground
 ```csharp
-// gf2-input: Anna,Bo,Clara
-Console.WriteLine("Opgave 4:");
-Console.WriteLine("Split på komma og udskriv hvert navn.");
-// TODO: Lav opgave 4 herunder!
+// gf2-input: names: Anna,Bo,Clara
+string names = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("Navne (komma-separeret): ");
-string line = Console.ReadLine()!;
-string[] names = line.Split(',');
-foreach (string name in names)
+// gf2-input: names: Anna,Bo,Clara
+string names = Console.ReadLine() ?? "";
+foreach (string name in names.Split(','))
     Console.WriteLine(name.Trim());
 ```
-
 :::
 
----
+:::feedback
+tip: Brug en løkke til at behandle ét navn ad gangen. Trim fjerner mellemrum omkring navnet.
+test: Prøv »Ida, Bo«. Der skal stå Ida og Bo på hver sin linje uden indryk.
+output: Anna\nBo\nClara
+:::
 
-## Opgave 5 — `Replace`
+## Erstat alle mellemrum
 
 :::exercise level="begynder"
-
-Erstat alle **mellemrum** med **underscore** (`_`) i en streng.
-
+Brug `Replace` til at erstatte hvert mellemrum med `_`. Udskriv den nye tekst.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: GF2 Learn platform
-Console.WriteLine("Opgave 5:");
-Console.WriteLine("Erstat mellemrum med underscore.");
-// TODO: Lav opgave 5 herunder!
+string text = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("Tekst: ");
-string text = Console.ReadLine()!;
+// gf2-input: GF2 Learn platform
+string text = Console.ReadLine() ?? "";
 Console.WriteLine(text.Replace(" ", "_"));
 ```
-
 :::
 
----
+:::feedback
+tip: Den oprindelige tekst ændrer sig ikke. Brug den værdi, Replace giver tilbage.
+test: Prøv to mellemrum mellem A og B. Du skal få A__B.
+output: GF2_Learn_platform
+:::
 
-## Opgave 6 — `Trim`
+## Fjern mellemrum i kanterne
 
 :::exercise level="begynder"
-
-Fjern **whitespace** for og efter input med **`Trim()`**, og udskriv den trimmede streng.
-
+Fjern mellemrum før og efter teksten med `Trim()`. Udskriv resultatet mellem to apostroffer, så du kan se, om der er mellemrum tilbage.
 :::
 
 :::code-playground
 ```csharp
-// gf2-input:    Hej   
-Console.WriteLine("Opgave 6:");
-Console.WriteLine("Brug Trim på input.");
-// TODO: Lav opgave 6 herunder!
+// gf2-input: "   Hej   "
+string text = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("Tekst: ");
-string rawInput = Console.ReadLine()!;
-string trimmed = rawInput.Trim();
-Console.WriteLine($"'{trimmed}' har længde {trimmed.Length}");
+// gf2-input: "   Hej   "
+string text = Console.ReadLine() ?? "";
+Console.WriteLine($"'{text.Trim()}'");
 ```
-
 :::
 
----
+:::feedback
+tip: Behold anførselstegnene om testinputtet, så mellemrummene kommer med ind i programmet.
+test: Prøv "  Hej med dig  ". Du skal få 'Hej med dig'.
+output: 'Hej'
+:::
 
-## Opgave 7 — Tæl et bogstav
+## Tæl både a og A
 
 :::exercise level="begynder"
-
-Bed om en tekst og tæl, hvor mange gange bogstavet **«a»** optræder (store og små).
-
+Tæl alle små `a` og store `A` i teksten. Udskriv kun det samlede antal.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: Abrakadabra
-Console.WriteLine("Opgave 7:");
-Console.WriteLine("Tæl bogstavet 'a' (case-insensitive).");
-// TODO: Lav opgave 7 herunder!
+string text = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("Tekst: ");
-string text = Console.ReadLine()!.ToLower();
+// gf2-input: Abrakadabra
+string text = Console.ReadLine() ?? "";
 int count = 0;
-for (int i = 0; i < text.Length; i++)
+foreach (char letter in text.ToLower())
 {
-    if (text[i] == 'a')
+    if (letter == 'a')
         count++;
 }
-Console.WriteLine($"Antal 'a': {count}");
+Console.WriteLine(count);
 ```
-
 :::
 
----
+:::feedback
+tip: Gør hele teksten til små bogstaver, før du sammenligner ét tegn ad gangen.
+test: Prøv Ananas. Du skal få 3.
+output: 5
+:::
 
-## Opgave 8 — Simpel e-mail-tjek
+## Tjek en e-mailadresse
 
 :::exercise level="begynder"
-
-Lav simpel **validering**: e-mail skal **indeholde `@`** og **mindst ét punktum efter @**. Udskriv om den er gyldig.
-
+Brug `IndexOf` til at finde `@` efter mindst ét tegn og et punktum efter `@`. Udskriv `Gyldig` eller `Ugyldig` efter de to regler.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: elev@skole.dk
-Console.WriteLine("Opgave 8:");
-Console.WriteLine("Tjek om e-mail indeholder @ og . efter @.");
-// TODO: Lav opgave 8 herunder!
+string email = Console.ReadLine() ?? "";
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-Console.Write("E-mail: ");
-string email = Console.ReadLine()!.Trim();
+// gf2-input: elev@skole.dk
+string email = Console.ReadLine() ?? "";
 int atIndex = email.IndexOf('@');
 bool isValid = atIndex > 0 && email.IndexOf('.', atIndex + 1) > atIndex;
-Console.WriteLine(isValid ? "Gyldig e-mail" : "Ugyldig e-mail");
+Console.WriteLine(isValid ? "Gyldig" : "Ugyldig");
 ```
+:::
 
+:::feedback
+tip: IndexOf giver -1, når tegnet mangler. Start søgningen efter punktummet lige efter @.
+test: Prøv elev.test@skole. Resultatet skal være Ugyldig, fordi punktummet står før @.
+output: Gyldig
 :::

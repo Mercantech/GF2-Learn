@@ -61,13 +61,21 @@
          class="playground-editor-host @EditorHostClass @(_monacoMounted ? "playground-editor-host-ready" : "playground-editor-host-loading")"
          data-pending-code="@_pendingCodeAttr"></div>
 
-    @if (ShowOutputPanel)
+    @if (ShowOutputPanel && (!IsExercise || _running || _hasRun || _error.Length > 0))
     {
         <div class="playground-output-panel" role="status" aria-atomic="true">
             <div class="playground-output-label">
                 <UiIcon Name="terminal" />
                 <span>Konsol</span>
-                @if (_elapsed is not null)
+                @if (IsExercise && _stale)
+                {
+                    <span class="run-state">Sidste kørsel</span>
+                }
+                else if (IsExercise && _expectedMatch == true)
+                {
+                    <span class="run-state run-match"><UiIcon Name="check" /> Output matcher</span>
+                }
+                else if (!IsExercise && _elapsed is not null)
                 {
                     <span class="playground-elapsed">@(_elapsed.Value.TotalMilliseconds.ToString("F0")) ms</span>
                 }
@@ -78,7 +86,18 @@
             }
             else if (!string.IsNullOrEmpty(_error))
             {
-                <pre class="playground-output playground-output-error">@_error</pre>
+                @if (IsExercise && _error.Contains('\n'))
+                {
+                    <p class="run-problem">@_error.Split('\n')[0]</p>
+                    <details class="run-diagnostic">
+                        <summary>Vis fejlbesked</summary>
+                        <pre class="playground-output playground-output-error">@_error[(_error.IndexOf('\n') + 1)..]</pre>
+                    </details>
+                }
+                else
+                {
+                    <pre class="playground-output playground-output-error">@_error</pre>
+                }
             }
             else if (!string.IsNullOrEmpty(_output))
             {
@@ -86,16 +105,30 @@
             }
             else if (_hasRun)
             {
-                <p class="playground-output-muted">Programmet kørte uden at skrive til konsollen.</p>
+                <p class="playground-output-muted">@(IsExercise ? "Intet output. Har du brugt Console.WriteLine()?" : "Programmet kørte uden at skrive til konsollen.")</p>
             }
             else
             {
                 <p class="playground-output-muted">@EmptyOutputHint</p>
             }
+            @if (IsExercise && !_running && !_stale && _hasRun)
+            {
+                @if (_expectedMatch == false)
+                {
+                    <div class="run-compare">
+                        <span>Forventet med startværdierne</span>
+                        <pre class="playground-output">@ExpectedOutput</pre>
+                    </div>
+                }
+                @if (_output.Length > 0 && (_expectedMatch != false || _matchedExample) && !string.IsNullOrWhiteSpace(ExerciseTest))
+                {
+                    <p class="run-test"><strong>Test selv</strong> @ExerciseTest</p>
+                }
+            }
         </div>
     }
 
-    @if (!string.IsNullOrWhiteSpace(ExpectedOutput))
+    @if (!IsExercise && !string.IsNullOrWhiteSpace(ExpectedOutput))
     {
         <div class="playground-expected @ExpectedClass">
             <span class="playground-expected-label">Forventet</span>
@@ -121,6 +154,8 @@
     [Parameter, EditorRequired] public string InitialCode { get; set; } = "";
     /// <summary>Gemt elevkode — bruges ved opstart i stedet for <see cref="InitialCode"/> (nulstil bruger stadig skabelon).</summary>
     [Parameter] public string? SavedCode { get; set; }
+    [Parameter] public string? ExerciseTest { get; set; }
+    [Parameter] public EventCallback OnCodeChanged { get; set; }
     [Parameter] public string ExpectedOutput { get; set; } = "";
     [Parameter] public IReadOnlyList<string> Refs { get; set; } = Array.Empty<string>();
     [Parameter] public bool WrapExerciseMethod { get; set; }
@@ -148,6 +183,27 @@
     private string _error = "";
     private bool _running;
     private bool _hasRun;
+    private bool _stale;
+    private bool _matchedExample;
+    private bool _showRunResult;
+    private string? _lastRunCode;
+    private bool IsExercise => ExerciseTest is not null;
+    public string? ConsoleFor(string code) => code == _lastRunCode ? LastConsoleOutput : null;
+
+    [JSInvokable]
+    public async Task CodeChangedAsync()
+    {
+        _stale = true;
+        _expectedMatch = null;
+        await OnCodeChanged.InvokeAsync();
+        StateHasChanged();
+    }
+
+    public async Task WatchChangesAsync()
+    {
+        if (IsExercise && _ctrlSaveRef is not null)
+            await Js.InvokeVoidAsync("gf2Playground.watchChanges", _editorId, _ctrlSaveRef);
+    }
     private bool _copied;
     private bool _copyError;
     private bool _editorReady;
@@ -188,6 +244,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_showRunResult)
+        {
+            _showRunResult = false;
+            await Js.InvokeVoidAsync("gf2ExercisePage.revealOutput", _editorId);
+        }
+
         if (_editorReady)
         {
             if (await IsEditorMountedAsync())
@@ -345,6 +407,7 @@
 
     public async Task<string> GetCodeAsync()
     {
+        await WatchChangesAsync();
         try
         {
             var value = await Js.InvokeAsync<string?>("gf2Playground.getValue", _editorId);
@@ -388,6 +451,14 @@
     {
         _code = code;
         _syncedInitialCode = code;
+        if (IsExercise)
+        {
+            _lastRunCode = null;
+            _matchedExample = false;
+            _hasRun = false;
+            _error = _output = "";
+            _expectedMatch = null;
+        }
 
         if (!_editorReady)
             await WaitForEditorReadyAsync(maxWaitMs: 3000);
@@ -424,6 +495,8 @@
 
         var code = await GetCodeAsync();
         _running = true;
+        _stale = _hasRun = false;
+        _lastRunCode = code;
         _error = "";
         _output = "";
         _expectedMatch = null;
@@ -433,20 +506,24 @@
 
         try
         {
+            var customInput = IsExercise && !PlaygroundSourceBuilder.GetSimulatedStdinLines(InitialCode)
+                .SequenceEqual(PlaygroundSourceBuilder.GetSimulatedStdinLines(code));
             var result = await Runner.RunAsync(
                 code,
-                ExpectedOutput,
+                customInput ? null : ExpectedOutput,
                 Refs,
                 stdinOverride: null,
-                showStdinTraceInOutput: true,
-                wrapExerciseMethod: WrapExerciseMethod);
+                showStdinTraceInOutput: !IsExercise,
+                wrapExerciseMethod: WrapExerciseMethod,
+                exerciseDiagnostics: IsExercise);
 
             _elapsed = result.Elapsed;
             if (result.Success)
             {
                 _hasRun = true;
                 _output = result.Output;
-                _expectedMatch = result.ExpectedMatch;
+                _expectedMatch = _stale ? null : result.ExpectedMatch;
+                _matchedExample |= _expectedMatch == true;
             }
             else
             {
@@ -456,6 +533,7 @@
         finally
         {
             _running = false;
+            _showRunResult = IsExercise && !_stale;
         }
     }
 

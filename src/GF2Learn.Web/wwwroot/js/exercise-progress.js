@@ -266,6 +266,7 @@
   }
 
   function initExercisePage(root) {
+    if (root.hasAttribute("data-exercise-interactive")) return;
     var contentSlug = root.dataset.contentSlug;
     if (!contentSlug) return;
 
@@ -326,6 +327,7 @@
     init: initExerciseProgress,
     savePart: savePart,
     savePartWithStatus: savePartWithStatus,
+    markExerciseCompleteInNav: markExerciseCompleteInNav,
     markPartComplete: markPartComplete
   };
 })(window);

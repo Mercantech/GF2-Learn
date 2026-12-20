@@ -1,135 +1,105 @@
 ---
-title: "Try/catch"
+title: "Fejlhåndtering med try/catch"
 order: 9
 difficulty: begynder
 category: fejl
 related_pensum: [14-fejlfinding, 02-variabler-og-datatyper]
 kompetencemaal:
-  - "Kan genkende runtime-fejl og rette koden med try/catch"
-  - "Kan fange specifikke exceptions (fx division med nul)"
-  - "Kan kombinere try/catch med TryParse til robust input"
-  - "Kan skrive brugervenlige fejlbeskeder i stedet for crash"
+  - "Kan håndtere fejl under kørsel med try/catch"
+  - "Kan fange bestemte fejl som division med nul"
+  - "Kan bruge både try/catch og TryParse ved indlæsning"
+  - "Kan skrive fejlbeskeder, der hjælper brugeren videre"
 ---
 
-# Kapitel 8 — Try/catch
-
-Otte opgaver om **exceptions** og **try/catch**. I **opgave 1 og 2** starter du med kode **uden** try/catch — kør, se fejlen, og **ret selv koden**. Fra opgave 3 bygger du videre på de samme teknikker.
-
-:::callout type="tip"
-Læs pensum [Fejlfinding](/curriculum/14-fejlfinding). I opgave 1–2: tryk **Kør** med det medfølgende testinput, læs fejlbeskeden, og tilføj derefter try/catch i editoren. Skift værdier i `// gf2-input:` for at teste igen.
-:::
-
----
-
-## Opgave 1 — Grundlæggende try/catch
+## Fang den første fejl
 
 :::exercise level="begynder"
-
-Lav et program, der dividerer **10** med et tal fra brugeren.
-
-Koden i editoren er **uden try/catch**. Tryk **Kør** med testinput **`abc`** — programmet fejler. **Ret koden** med **try/catch**, så det ikke crasher ved ugyldigt input, og udskriv en pæn fejlbesked.
-
+Kør koden med `abc`. Fang fejlen med `try/catch`, og fortæl brugeren, hvad der kan indtastes. Bevar heltalsdivisionen, når tallet er gyldigt.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: abc
-Console.WriteLine("Opgave 1:");
-Console.WriteLine("Kør programmet — det fejler ved ugyldigt input.");
-Console.WriteLine("Ret koden med try/catch, så det ikke crasher.");
-
-Console.Write("Tal: ");
-int n = int.Parse(Console.ReadLine()!);
-Console.WriteLine(10 / n);
+int number = int.Parse(Console.ReadLine()!);
+Console.WriteLine(10 / number);
 ```
 :::
 
 :::solution
-
 ```csharp
+// gf2-input: abc
 try
 {
-    Console.Write("Tal: ");
-    int n = int.Parse(Console.ReadLine()!);
-    Console.WriteLine(10 / n);
+    int number = int.Parse(Console.ReadLine()!);
+    Console.WriteLine(10 / number);
 }
 catch (Exception)
 {
-    Console.WriteLine("Noget gik galt — tjek dit input.");
+    Console.WriteLine("Skriv et heltal, der ikke er nul.");
 }
 ```
-
 :::
 
----
+:::feedback
+tip: Find den linje, der forsøger at læse abc som et heltal. Den skal med i try.
+test: Prøv 2. Resultatet skal være 5.
+:::
 
-## Opgave 2 — Division med nul
+## Division med nul
 
 :::exercise level="begynder"
-
-Lav et program, der dividerer **100** med et tal fra brugeren.
-
-Koden er igen **uden try/catch**. Tryk **Kør** med testinput **`0`** — programmet fejler med **division med nul**. **Ret koden** så du fanger **`DivideByZeroException`** og udskriver en pæn fejlbesked.
-
+Kør koden med `0`. Fang `DivideByZeroException` med `try/catch`, og forklar brugeren, hvorfor regnestykket fejler.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: 0
-Console.WriteLine("Opgave 2:");
-Console.WriteLine("Kør programmet — det fejler ved division med 0.");
-Console.WriteLine("Ret koden med try/catch og fang DivideByZeroException.");
-
-Console.Write("Tal: ");
-int n = int.Parse(Console.ReadLine()!);
-Console.WriteLine(100 / n);
+int number = int.Parse(Console.ReadLine()!);
+Console.WriteLine(100 / number);
 ```
 :::
 
 :::solution
-
 ```csharp
+// gf2-input: 0
 try
 {
-    Console.Write("Tal: ");
-    int n = int.Parse(Console.ReadLine()!);
-    Console.WriteLine(100 / n);
+    int number = int.Parse(Console.ReadLine()!);
+    Console.WriteLine(100 / number);
 }
 catch (DivideByZeroException)
 {
     Console.WriteLine("Du kan ikke dividere med nul.");
 }
 ```
-
 :::
 
----
+:::feedback
+tip: Det er lovligt at læse 0 som et heltal. Fejlen opstår først i divisionen.
+test: Prøv 4. Resultatet skal være 25.
+:::
 
-## Opgave 3 — Flere catch-blokke
+## To fejl, to beskeder
 
 :::exercise level="begynder"
-
-Lav **to catch-blokke**: én til **division med nul** og én til **andre fejl** (fx ugyldigt tal).
-
+Brug to `catch`-blokke. Giv én besked ved division med nul og en anden ved andre fejl, fx når brugeren skriver `abc`.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: abc
-Console.WriteLine("Opgave 3:");
-Console.WriteLine("Brug flere catch-blokke til nul og andre fejl.");
-// TODO: Lav opgave 3 herunder!
+int number = int.Parse(Console.ReadLine()!);
+Console.WriteLine(50 / number);
 ```
 :::
 
 :::solution
-
 ```csharp
+// gf2-input: abc
 try
 {
-    Console.Write("Tal: ");
-    int n = int.Parse(Console.ReadLine()!);
-    Console.WriteLine(50 / n);
+    int number = int.Parse(Console.ReadLine()!);
+    Console.WriteLine(50 / number);
 }
 catch (DivideByZeroException)
 {
@@ -137,147 +107,148 @@ catch (DivideByZeroException)
 }
 catch (Exception)
 {
-    Console.WriteLine("Ugyldigt tal.");
+    Console.WriteLine("Skriv et heltal.");
 }
 ```
-
 :::
 
----
+:::feedback
+tip: C# vælger den første blok, der passer. Fang den mest specifikke fejl først.
+test: Sammenlign 0 og abc. Kun 0 skal give beskeden om division med nul.
+:::
 
-## Opgave 4 — `ex.Message`
+## Læs fejlbeskeden fra C#
 
 :::exercise level="begynder"
-
-Fang en exception og udskriv **`ex.Message`** i en generel **catch (Exception ex)**-blok.
-
+Brug `catch (Exception ex)` til at fange fejlen ved `xyz`. Udskriv `ex.Message`.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: xyz
-Console.WriteLine("Opgave 4:");
-Console.WriteLine("Udskriv ex.Message i catch (Exception ex).");
-// TODO: Lav opgave 4 herunder!
+int number = int.Parse(Console.ReadLine()!);
+Console.WriteLine(number * 2);
 ```
 :::
 
 :::solution
-
 ```csharp
+// gf2-input: xyz
 try
 {
-    Console.Write("Tal: ");
-    int n = int.Parse(Console.ReadLine()!);
-    Console.WriteLine(n * 2);
+    int number = int.Parse(Console.ReadLine()!);
+    Console.WriteLine(number * 2);
 }
 catch (Exception ex)
 {
-    Console.WriteLine($"Fejl: {ex.Message}");
+    Console.WriteLine(ex.Message);
 }
 ```
-
 :::
 
----
+:::feedback
+tip: Variablen ex findes inde i catch-blokken. Brug punktum til at læse dens egenskaber.
+test: Med 6 skal programmet skrive 12 uden en fejlbesked.
+:::
 
-## Opgave 5 — `int.TryParse`
+## Prøv igen med et heltal
 
 :::exercise level="begynder"
-
-Lav robust input med **`int.TryParse`**. Ved fejl: udskriv **«Ugyldigt tal»** — uden try/catch.
-
+Læs med `int.TryParse` uden `try/catch`. Skriv `Ugyldigt tal` ved fejl, og prøv igen. Udskriv det første gyldige heltal, og stop. En tom linje afslutter også programmet.
 :::
 
 :::code-playground
 ```csharp
-// gf2-input: 12
 // gf2-input: hej
-Console.WriteLine("Opgave 5:");
-Console.WriteLine("Brug int.TryParse — spørg indtil brugeren indtaster et gyldigt tal.");
-// TODO: Lav opgave 5 herunder!
+// gf2-input: 12
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
-int number;
+// gf2-input: hej
+// gf2-input: 12
 while (true)
 {
-    Console.Write("Indtast et tal: ");
-    if (int.TryParse(Console.ReadLine(), out number))
+    string? input = Console.ReadLine();
+    if (string.IsNullOrEmpty(input))
         break;
+
+    if (int.TryParse(input, out int number))
+    {
+        Console.WriteLine(number);
+        break;
+    }
+
     Console.WriteLine("Ugyldigt tal");
 }
-Console.WriteLine($"Du indtastede {number}");
 ```
-
 :::
 
----
+:::feedback
+tip: TryParse returnerer en sandhedsværdi. Brug kun tallet fra out, når konverteringen lykkes.
+test: Prøv først x og derefter -3. Du skal få én fejlbesked og så -3.
+output: Ugyldigt tal\n12
+:::
 
-## Opgave 6 — `finally`
+## Afslut med samme besked
 
 :::exercise level="begynder"
-
-Brug **try/catch/finally**. I **finally** udskrives altid **«Færdig med beregning»**.
-
+Brug `try/catch` til at udskrive tallets kvadrat eller en fejlbesked. Skriv altid `Færdig med beregning` i `finally`.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: 5
-Console.WriteLine("Opgave 6:");
-Console.WriteLine("Brug try/catch/finally og udskriv i finally.");
-// TODO: Lav opgave 6 herunder!
+int number = int.Parse(Console.ReadLine()!);
+Console.WriteLine(number * number);
 ```
 :::
 
 :::solution
-
 ```csharp
+// gf2-input: 5
 try
 {
-    Console.Write("Tal: ");
-    int n = int.Parse(Console.ReadLine()!);
-    Console.WriteLine($"Kvadrat: {n * n}");
+    int number = int.Parse(Console.ReadLine()!);
+    Console.WriteLine(number * number);
 }
 catch (Exception)
 {
-    Console.WriteLine("Kunne ikke beregne kvadrat.");
+    Console.WriteLine("Skriv et heltal.");
 }
 finally
 {
     Console.WriteLine("Færdig med beregning");
 }
 ```
-
 :::
 
----
+:::feedback
+tip: Placér finally efter den sidste catch-blok, så den kører i begge tilfælde.
+test: Prøv abc. Efter fejlbeskeden skal der stadig stå »Færdig med beregning«.
+output: 25\nFærdig med beregning
+:::
 
-## Opgave 7 — Metode med try/catch
+## Håndtér division i en metode
 
 :::exercise level="begynder"
-
-Lav en metode **`PrintQuotient(int a, int b)`** med try/catch omkring divisionen. Kald metoden med to input-tal.
-
+Skriv `PrintQuotient(int a, int b)`. Udskriv resultatet af heltalsdivisionen, og fang division med nul i metoden. Læs to heltal, og kald metoden.
 :::
 
 :::code-playground
 ```csharp
 // gf2-input: 20
 // gf2-input: 4
-Console.WriteLine("Opgave 7:");
-Console.WriteLine("Lav en metode med try/catch omkring division.");
-// TODO: Lav opgave 7 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
+// gf2-input: 20
+// gf2-input: 4
 void PrintQuotient(int a, int b)
 {
     try
@@ -286,27 +257,26 @@ void PrintQuotient(int a, int b)
     }
     catch (DivideByZeroException)
     {
-        Console.WriteLine("Kan ikke dividere med nul.");
+        Console.WriteLine("Du kan ikke dividere med nul.");
     }
 }
 
-Console.Write("Tæller: ");
-int a = int.Parse(Console.ReadLine()!);
-Console.Write("Nævner: ");
-int b = int.Parse(Console.ReadLine()!);
-PrintQuotient(a, b);
+int numerator = int.Parse(Console.ReadLine()!);
+int denominator = int.Parse(Console.ReadLine()!);
+PrintQuotient(numerator, denominator);
 ```
-
 :::
 
----
+:::feedback
+tip: Send tælleren først og nævneren sidst. Lad metoden håndtere selve regnestykket.
+test: Prøv 20 og 0. Du skal få en besked om division med nul.
+output: 5
+:::
 
-## Opgave 8 — Robust lommeregner
+## Lommeregner med fejlhåndtering
 
 :::exercise level="begynder"
-
-Lav en lille **lommeregner**: to tal og en operation (`+` eller `/`). Brug try/catch så **ugyldig operation** og **division med nul** håndteres pænt.
-
+Læs to heltal og derefter `+` eller `/`. Udskriv summen eller resultatet af heltalsdivisionen. Brug `try/catch` til at håndtere ugyldige tal og division med nul. Giv også besked ved et ukendt regnetegn.
 :::
 
 :::code-playground
@@ -314,39 +284,40 @@ Lav en lille **lommeregner**: to tal og en operation (`+` eller `/`). Brug try/c
 // gf2-input: 10
 // gf2-input: 0
 // gf2-input: /
-Console.WriteLine("Opgave 8:");
-Console.WriteLine("Lommeregner med + og / og try/catch.");
-// TODO: Lav opgave 8 herunder!
+// Skriv din kode her
 ```
 :::
 
 :::solution
-
 ```csharp
+// gf2-input: 10
+// gf2-input: 0
+// gf2-input: /
 try
 {
-    Console.Write("Tal 1: ");
-    int a = int.Parse(Console.ReadLine()!);
-    Console.Write("Tal 2: ");
-    int b = int.Parse(Console.ReadLine()!);
-    Console.Write("Operation (+ eller /): ");
-    string op = Console.ReadLine()!.Trim();
+    int first = int.Parse(Console.ReadLine()!);
+    int second = int.Parse(Console.ReadLine()!);
+    string operation = Console.ReadLine()!.Trim();
 
-    if (op == "+")
-        Console.WriteLine(a + b);
-    else if (op == "/")
-        Console.WriteLine(a / b);
+    if (operation == "+")
+        Console.WriteLine(first + second);
+    else if (operation == "/")
+        Console.WriteLine(first / second);
     else
-        Console.WriteLine("Ukendt operation");
+        Console.WriteLine("Vælg + eller /.");
 }
 catch (DivideByZeroException)
 {
-    Console.WriteLine("Division med nul er ikke tilladt.");
+    Console.WriteLine("Du kan ikke dividere med nul.");
 }
 catch (Exception)
 {
-    Console.WriteLine("Ugyldigt input.");
+    Console.WriteLine("Skriv et heltal.");
 }
 ```
+:::
 
+:::feedback
+tip: Tjek regnetegnet, før du regner. Det er kun ved division, at det andet tal skal være forskelligt fra nul.
+test: Med 10, 0 og + skal du få 10. Prøv også et ukendt regnetegn.
 :::

@@ -110,7 +110,96 @@
     if (page) markReady(page, false);
   }
 
+  var onHashChange;
+
+  function disconnect() {
+    if (onHashChange) global.removeEventListener("hashchange", onHashChange);
+    onHashChange = null;
+  }
+
+  function connect(host) {
+    disconnect();
+    onHashChange = function () {
+      host.invokeMethodAsync("OnHashChanged", location.hash);
+    };
+    global.addEventListener("hashchange", onHashChange);
+    startWatching();
+  }
+
+  function focusTask() {
+    var nav = document.querySelector(".exercise-jumps");
+    var part = document.querySelector(".exercise-part:not([hidden])");
+    if (!nav || !part) return;
+    part.querySelector("h2")?.focus({ preventScroll: true });
+    if (nav.getBoundingClientRect().top < parseFloat(getComputedStyle(nav).scrollMarginTop))
+      nav.scrollIntoView({ behavior: "instant" });
+    var id = part.querySelector(".playground-editor-host")?.id;
+    var editor = global.gf2Playground?.editors[id];
+    if (editor) {
+      editor.layout();
+      global.gf2Playground.updateHeight(id);
+    }
+  }
+
+  // Carry only the guest's active, edited answer through an explicit login in this tab.
+  // Never save it to an account automatically or replace a stored version.
+  var draftKey = "gf2-exercise-login";
+  document.addEventListener("click", function (event) {
+    var login = event.target.closest(".exercise-ide-login");
+    if (!login || !global.gf2ExerciseProgress?.isGuest()) return;
+    var part = login.closest(".exercise-part");
+    var host = part?.querySelector(".playground-editor-host");
+    if (!host) return;
+    var code = global.gf2Playground.getValue(host.id);
+    try {
+      sessionStorage.removeItem(draftKey);
+      if (code && code !== global.gf2Playground.decodePendingCode(host.dataset.pendingCode)) {
+        sessionStorage.setItem(draftKey, JSON.stringify({
+          slug: part.dataset.contentSlug,
+          index: Number(part.dataset.partIndex),
+          code: code,
+          time: Date.now()
+        }));
+      }
+    } catch {
+      if (!global.confirm("Browseren kan ikke huske koden under login. Fortsæt uden kladden?"))
+        event.preventDefault();
+    }
+  });
+
+  function takeDraft(slug, index) {
+    try {
+      var draft = JSON.parse(sessionStorage.getItem(draftKey));
+      if (!draft) return null;
+      sessionStorage.removeItem(draftKey);
+      if (draft.slug === slug && draft.index === index && Date.now() - draft.time < 600000)
+        return draft.code;
+    } catch { /* Storage can be disabled. */ }
+    return null;
+  }
+
+  function revealOutput(id) {
+    var editor = document.getElementById(id)?.closest(".code-playground");
+    var output = editor?.querySelector(".playground-output-panel");
+    if (!output || !output.offsetWidth) return;
+    // Disabling Kør while compiling returns focus to the document body in Chrome.
+    if (document.activeElement !== document.body && !editor.contains(document.activeElement)) return;
+    if (editor.getBoundingClientRect().top >= global.innerHeight) return;
+    var area = output.getBoundingClientRect();
+    var bottom = global.visualViewport?.height || global.innerHeight;
+    // Keep as much code as possible above the first lines of a long result.
+    var distance = area.top + Math.min(area.height, bottom * 0.38) + 16 - bottom;
+    if (distance > 0) global.scrollBy({ top: distance, behavior: "instant" });
+  }
+
   global.gf2ExercisePage = {
+    takeDraft: takeDraft,
+    revealOutput: revealOutput,
+    connect: connect,
+    disconnect: disconnect,
+    currentHash: function () { return location.hash; },
+    goTo: function (number) { location.hash = "del-" + number; },
+    focusTask: focusTask,
     checkReady: checkReady,
     startWatching: startWatching,
     release: release

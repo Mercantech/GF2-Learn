@@ -5,7 +5,7 @@
     <Sidebar Nav="_nav" Title="@Title" Current="Current" IndexHref="@IndexHref" />
     <article class="section-article">
         @ChildContent
-        @if (Section != ContentSectionType.Projects && _position >= 0)
+        @if (Section == ContentSectionType.Curriculum && _position >= 0)
         {
             <nav class="chapter-pager" aria-label="Skift kapitel">
                 @if (_position > 0)

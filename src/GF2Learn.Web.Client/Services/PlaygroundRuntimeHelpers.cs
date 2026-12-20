@@ -214,25 +214,10 @@ internal static class PlaygroundRuntimeHelpers
             if (value is null) return string.Empty;
             if (value is bool b) return b ? "true" : "false";
             if (value is int i) return __IntStr(i);
-            if (value is double d) return __DoubleStr(d);
+            if (value is double or float or decimal)
+                return ((global::System.IFormattable)value).ToString("G", global::System.Globalization.CultureInfo.InvariantCulture);
             if (value is __Date dt) return dt.ToShortDateString();
             return value.ToString() ?? string.Empty;
-        }
-
-        private static string __DoubleStr(double n)
-        {
-            var whole = (long)n;
-            var frac = n - whole;
-            if (frac < 0) frac = -frac;
-            var fracText = "";
-            if (frac > 0.0000001)
-            {
-                var f = (long)(frac * 1000000 + 0.5);
-                var fs = __IntStr((int)f);
-                while (fs.Length > 1 && fs[0] == '0') fs = fs[1..];
-                fracText = "." + fs;
-            }
-            return __IntStr((int)whole) + fracText;
         }
 
         private static string __Format(string format, object?[] args)

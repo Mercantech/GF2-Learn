@@ -1,5 +1,6 @@
+using System.Text;
 using System.Text.RegularExpressions;
-using GF2Learn.Web.Models;
+using GF2Learn.Web.Client.Models;
 
 namespace GF2Learn.Web.Services;
 
@@ -8,92 +9,67 @@ public sealed partial class ExercisePageBuilder(ContentPreprocessor preprocessor
     [GeneratedRegex(@"^:::(?<name>[a-z-]+)(?:[ \t]+(?<args>[^\r\n]*))?\r?\n(?<body>[\s\S]*?)^:::", RegexOptions.Multiline)]
     private static partial Regex DirectiveRegex();
 
-    public IReadOnlyList<ExerciseBlockTransfer> BuildTransfers(string markdown, string contentSlug, Func<string, string> renderMarkdown) =>
-        Build(markdown, contentSlug, renderMarkdown)
-            .Select(ToTransfer)
-            .ToList();
+    [GeneratedRegex(@"^##[ \t]+(.+?)\s*\z", RegexOptions.Multiline)]
+    private static partial Regex HeadingRegex();
 
-    public IReadOnlyList<ExercisePageBlock> Build(string markdown, string contentSlug, Func<string, string> renderMarkdown)
+    internal sealed record Part(int Index, string Title, string Task, string Code, string Solution,
+        string Tip, string Test, string ExpectedOutput);
+
+    // Vatson, the editor and saved answers must agree on each zero-based part index.
+    internal static IReadOnlyList<Part> Parse(string markdown, StringBuilder? notes = null)
     {
-        var blocks = new List<ExercisePageBlock>();
-        var partIndex = 0;
-        var lastIndex = 0;
-
-        foreach (Match match in DirectiveRegex().Matches(markdown))
+        var parts = new List<Part>();
+        var matches = DirectiveRegex().Matches(markdown);
+        var end = 0;
+        for (var i = 0; i < matches.Count; i++)
         {
-            if (match.Index > lastIndex)
+            var match = matches[i];
+            var before = markdown[end..match.Index].Trim();
+            end = match.Index + match.Length;
+            bool Is(int n, string kind) => n < matches.Count &&
+                matches[n].Groups["name"].Value.Equals(kind, StringComparison.OrdinalIgnoreCase);
+            string Body(int n) => matches[n].Groups["body"].Value.Trim();
+
+            if (!Is(i, "exercise") || !Is(i + 1, "code-playground"))
             {
-                var text = markdown[lastIndex..match.Index].Trim();
-                if (text.Length > 0)
-                    AppendMarkdown(blocks, renderMarkdown(text));
+                if (!Is(i, "related-pensum")) // Shown in the chapter header from front matter.
+                    notes?.AppendLine(before).AppendLine(match.Value);
+                continue;
             }
 
-            var name = match.Groups["name"].Value;
-            var args = match.Groups["args"].Value.Trim();
-            var body = match.Groups["body"].Value.Trim();
+            var heading = HeadingRegex().Match(before);
+            var intro = (heading.Success ? before[..heading.Index] : before).Trim();
+            if (intro.Length > 0 && intro != "---")
+                notes?.AppendLine(intro);
 
-            switch (name.ToLowerInvariant())
-            {
-                case "exercise":
-                    blocks.Add(new ExerciseCardBlock(partIndex, ParseLevel(args), preprocessor.BuildExerciseCardHtml(args, body)));
-                    break;
-                case "code-playground":
-                    blocks.Add(new ExerciseEditorBlock(partIndex, ExtractPlaygroundCode(body)));
-                    partIndex++;
-                    break;
-                case "solution":
-                    blocks.Add(new ExerciseSolutionBlock(preprocessor.BuildSolutionHtml(body)));
-                    break;
-                case "callout":
-                case "git-step":
-                case "related-pensum":
-                    AppendMarkdown(blocks, preprocessor.BuildDirectiveHtml(name, args, body));
-                    break;
-            }
+            var task = Body(i);
+            var code = ExtractCode(Body(++i));
+            var solution = Is(i + 1, "solution") ? Body(++i) : "";
+            var feedback = Is(i + 1, "feedback") ? Body(++i).Split('\n', StringSplitOptions.TrimEntries) : [];
+            string Field(string key) => feedback.FirstOrDefault(l => l.StartsWith(key + ":", StringComparison.Ordinal))
+                ?[(key.Length + 1)..].Trim() ?? "";
 
-            lastIndex = match.Index + match.Length;
+            parts.Add(new Part(parts.Count, heading.Groups[1].Value.Trim(), task, code, solution,
+                Field("tip"), Field("test"), Field("output").Replace("\\n", "\n")));
+            end = matches[i].Index + matches[i].Length;
         }
-
-        if (lastIndex < markdown.Length)
-        {
-            var tail = markdown[lastIndex..].Trim();
-            if (tail.Length > 0)
-                AppendMarkdown(blocks, renderMarkdown(tail));
-        }
-
-        return blocks;
+        notes?.Append(markdown.AsSpan(end));
+        return parts;
     }
 
-    private static ExerciseBlockTransfer ToTransfer(ExercisePageBlock block) => block switch
+    public ExerciseChapter Build(string markdown, Func<string, string> renderMarkdown, Func<string, string> highlight)
     {
-        ExerciseMarkdownBlock md => new("markdown", 0, md.Html),
-        ExerciseCardBlock card => new("card", card.PartIndex, card.Html, card.Level),
-        ExerciseEditorBlock editor => new("editor", editor.PartIndex, editor.Code),
-        ExerciseSolutionBlock solution => new("solution", 0, solution.Html),
-        _ => new("markdown", 0, string.Empty)
-    };
-
-    private static void AppendMarkdown(List<ExercisePageBlock> blocks, string html)
-    {
-        if (string.IsNullOrWhiteSpace(html))
-            return;
-        blocks.Add(new ExerciseMarkdownBlock(html));
+        var notes = new StringBuilder();
+        var parts = Parse(markdown, notes).Select(p => new ExercisePart(
+            p.Index, p.Title, renderMarkdown(p.Task), p.Code,
+            p.Solution.Length == 0 ? "" : highlight(preprocessor.BuildSolutionHtml(p.Solution)),
+            p.Tip, p.Test, p.ExpectedOutput)).ToArray();
+        return new ExerciseChapter(parts, renderMarkdown(notes.ToString().Trim()));
     }
 
-    private static string ParseLevel(string args)
+    internal static string ExtractCode(string body)
     {
-        var match = Regex.Match(args, @"level=""([^""]+)""|level=(\S+)");
-        return match.Success
-            ? (match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value)
-            : "begynder";
-    }
-
-    private static string ExtractPlaygroundCode(string body)
-    {
-        var codeMatch = Regex.Match(
-            body,
-            @"```(?:csharp|cs)?\s*\r?\n([\s\S]*?)\r?\n```",
-            RegexOptions.IgnoreCase);
-        return codeMatch.Success ? codeMatch.Groups[1].Value.Trim() : body.Trim();
+        var code = Regex.Match(body, @"```(?:csharp|cs)?\s*\r?\n([\s\S]*?)\r?\n```", RegexOptions.IgnoreCase);
+        return code.Success ? code.Groups[1].Value.Trim() : body.Trim();
     }
 }
