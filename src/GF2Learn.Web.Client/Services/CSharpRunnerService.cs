@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text;
 using GF2Learn.Web.Client.Models;
@@ -32,6 +33,9 @@ public sealed class CSharpRunnerService(PlaygroundReferenceResolver referenceRes
         CancellationToken cancellationToken = default) =>
         RunAsync(code, expectedOutput, extraRefs, stdinOverride, showStdinTraceInOutput, wrapExerciseMethod: false, cancellationToken);
 
+    // The WebAssembly linker cannot see the calls compiled from exercise 9 at runtime.
+    [DynamicDependency(nameof(string.ToUpper), typeof(string))]
+    [DynamicDependency(nameof(string.ToLower), typeof(string))]
     public async Task<RunResult> RunAsync(
         string code,
         string? expectedOutput,
