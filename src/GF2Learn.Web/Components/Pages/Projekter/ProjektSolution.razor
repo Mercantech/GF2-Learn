@@ -6,29 +6,24 @@
 
 @if (Overview is null || Solution is null)
 {
-    <p>Projektet blev ikke fundet.</p>
+    <p class="catalog-empty">Projektet blev ikke fundet. <a href="/projects">Tilbage til projekter</a></p>
 }
 else
 {
-    <SectionShell Section="ContentSectionType.Projects" Title="Projects" Current="Overview">
+    <SectionShell Section="ContentSectionType.Projects" Title="Projekter" Current="Overview">
         <header class="page-header">
             <p class="breadcrumb">
-                <a href="/projects">Projects</a> /
-                <a href="@Overview.Href">@Overview.Title</a> /
-                Løsning & aflevering
+                <a href="/projects">Projekter</a> <UiIcon Name="chevron-right" />
+                <a href="@Overview.Href">@Overview.Title</a>
             </p>
-            <h1>@Overview.Title — reference</h1>
-            <p class="page-lead">Det I skal aflevere, og hvordan en løsning kan se ud (konsol + Blazor).</p>
+            <h1>Løsning og aflevering</h1>
         </header>
-
-        <div class="callout callout-info project-solution-disclaimer">
-            <p><strong>Undervisningsreference.</strong> Konsol-delen kører reference-løsningen som en .exe i browseren (ét svar ad gangen). Blazor-demos viser UI-idéer til samme projekt.</p>
-        </div>
 
         <ProjectDeliverablesPanel Expectations="Solution.Deliverables" />
 
         @if (HasInteractiveContent)
         {
+            <p class="page-lead">Prøv et eksempel i browseren. I konsollen skriver du ét svar ad gangen. Blazor viser, hvordan brugerfladen kan se ud.</p>
             <ProjectSolutionInteractiveHost
                 Slug="@ProjectSlug"
                 ConsoleCode="@Solution.ConsoleDemoCode"
@@ -37,7 +32,7 @@ else
         }
 
         <p class="project-solution-back">
-            <a href="@Overview.Href" class="btn btn-ghost btn-sm">← Tilbage til projektbeskrivelse</a>
+            <a href="@Overview.Href" class="btn btn-ghost btn-sm"><UiIcon Name="arrow-left" /> Tilbage til projektbeskrivelsen</a>
         </p>
     </SectionShell>
 }

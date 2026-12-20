@@ -1,9 +1,57 @@
-.login-benefits-page { max-width: 64rem; margin: 0 auto; padding: 1.5rem; }
-.login-benefits-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.login-benefits-grid section,
-.login-benefits-next { padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; }
-.login-benefits-page h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
-.login-benefits-page p { color: var(--text-muted); line-height: 1.7; margin: 0; }
-.login-benefits-next { margin-top: 1.5rem; }
-.login-benefits-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
-@media (max-width: 650px) { .login-benefits-grid { grid-template-columns: 1fr; } }
+.login-benefits-page {
+    max-width: 53rem;
+    margin-inline: auto;
+    padding: clamp(1.75rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem);
+}
+
+.login-benefits-list {
+    border-block: 1px solid var(--border);
+    margin-block: 2rem;
+}
+
+.login-benefits-list > div {
+    display: grid;
+    grid-template-columns: minmax(13.5rem, 1fr) minmax(0, 1.8fr);
+    gap: .65rem 2rem;
+    padding-block: 1.4rem;
+}
+
+.login-benefits-list > div + div {
+    border-top: 1px solid var(--border);
+}
+
+.login-benefits-list dt {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    font-weight: 650;
+}
+
+.login-benefits-list dt ::deep svg {
+    flex-shrink: 0;
+    color: var(--accent);
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: .15rem;
+}
+
+.login-benefits-list dd {
+    color: var(--text-muted);
+    margin: 0;
+}
+
+.login-benefits-next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.login-benefits-next p {
+    margin: 0 0 .4rem;
+    width: 100%;
+}
+
+@media (max-width: 40rem) {
+    .login-benefits-list > div { grid-template-columns: minmax(0, 1fr); }
+    .login-benefits-next .btn { flex: 1 1 10rem; }
+}

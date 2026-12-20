@@ -7,18 +7,18 @@
 @inject IHttpContextAccessor HttpContextAccessor
 @inject ExerciseProgressScope ProgressScope
 
-<PageTitle>@(Item?.Title ?? "Exercise") — GF2 Learn</PageTitle>
+<PageTitle>@(Item is null ? "Opgave" : NavigationService.DisplayTitle(Item)) — GF2 Learn</PageTitle>
 
 @if (Item is null)
 {
-    <p>Opgaven blev ikke fundet.</p>
+    <p class="catalog-empty">Opgaven blev ikke fundet. <a href="/exercises">Tilbage til opgaver</a></p>
 }
 else
 {
-    <SectionShell Section="ContentSectionType.Exercises" Title="Exercises" Current="Item">
+    <SectionShell Section="ContentSectionType.Exercises" Title="Opgaver" Current="Item">
         <header class="page-header">
-            <p class="breadcrumb"><a href="/exercises">Exercises</a> / @Item.Title</p>
-            <h1>@Item.Title</h1>
+            <p class="breadcrumb"><a href="/exercises">Opgaver</a> <UiIcon Name="chevron-right" /> Kapitel @NavigationService.ChapterNumber(Item)</p>
+            <h1>@NavigationService.DisplayTitle(Item)</h1>
             <ContentMeta Item="Item" />
         </header>
         <div class="exercise-page @(HasInteractiveEditors ? "exercise-page--pending" : null)"

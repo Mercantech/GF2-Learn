@@ -1,46 +1,13 @@
-﻿@using GF2Learn.Web.Models
 @using GF2Learn.Web.Auth
-@inject NavigationManager Navigation
 
-<nav class="section-tabs" aria-label="Course navigation">
-    <a href="/curriculum" class="tab @Active(ContentSectionType.Curriculum)" data-enhance-nav="false">
-        <span class="tab-icon">📖</span> Curriculum
-    </a>
-    <a href="/exercises" class="tab @Active(ContentSectionType.Exercises)">
-        <span class="tab-icon">✏️</span> Exercises
-    </a>
-    <a href="/projects" class="tab @Active(ContentSectionType.Projects)">
-        <span class="tab-icon">🚀</span> Projects
-    </a>
+<nav class="section-tabs" aria-label="Hovedmenu">
+    <NavLink href="/" Match="NavLinkMatch.All" class="tab">Forside</NavLink>
+    <NavLink href="/curriculum" class="tab" data-enhance-nav="false">Pensum</NavLink>
+    <NavLink href="/exercises" class="tab" data-enhance-nav="false">Opgaver</NavLink>
+    <NavLink href="/projects" class="tab">Projekter</NavLink>
     <AuthorizeView Policy="@AdminAuthorizationPolicies.Educator">
         <Authorized>
-            <a href="/admin" class="tab @ActiveAdmin()">
-                <span class="tab-icon" aria-hidden="true">📊</span> Admin
-            </a>
+            <NavLink href="/admin" class="tab">Admin</NavLink>
         </Authorized>
     </AuthorizeView>
 </nav>
-
-@code {
-    private string? Active(ContentSectionType section)
-    {
-        var path = new Uri(Navigation.Uri).AbsolutePath;
-        var segment = section switch
-        {
-            ContentSectionType.Curriculum => "/curriculum",
-            ContentSectionType.Exercises => "/exercises",
-            ContentSectionType.Projects => "/projects",
-            _ => ""
-        };
-        return path.Contains(segment, StringComparison.OrdinalIgnoreCase) ? "active" : null;
-    }
-
-    private string? ActiveAdmin()
-    {
-        var path = new Uri(Navigation.Uri).AbsolutePath;
-        return path.Equals("/admin", StringComparison.OrdinalIgnoreCase)
-               || path.StartsWith("/admin/", StringComparison.OrdinalIgnoreCase)
-            ? "active"
-            : null;
-    }
-}

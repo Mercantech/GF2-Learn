@@ -1,4 +1,4 @@
-﻿@using GF2Learn.Web.Auth
+@using GF2Learn.Web.Auth
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.JSInterop
@@ -12,16 +12,16 @@
                     @if (context.User.Identity?.IsAuthenticated != true)
                     {
                         <div class="auth-required">
-                            <h1>Login required</h1>
+                            <h1>Log ind for at fortsætte</h1>
                             <p>Du skal logge ind for at se denne side.</p>
-                            <a href="@AppAuthentication.LoginUrl(Navigation.Uri)" class="user-link user-link-login" data-enhance-nav="false">Log ind</a>
+                            <a href="@AppAuthentication.LoginUrl(Navigation.Uri)" class="btn btn-primary" data-enhance-nav="false">Log ind</a>
                         </div>
                     }
                     else
                     {
                         <div class="auth-required">
-                            <h1>Access denied</h1>
-                            <p>Du har ikke adgang til denne side.</p>
+                            <h1>Ingen adgang</h1>
+                            <p>Din konto har ikke adgang til denne side.</p><a class="btn btn-primary" href="/">Til forsiden</a>
                         </div>
                     }
                 </NotAuthorized>

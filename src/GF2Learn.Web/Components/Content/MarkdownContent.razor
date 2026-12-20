@@ -80,12 +80,12 @@ else
             html = html[..assignments.Index];
 
         var quizStart = html.IndexOf("<section class=\"knowledge-check\"", StringComparison.Ordinal);
-        AddSection("teori", "Teori", "Læs forklaringerne, se eksemplerne, og afprøv koden.", quizStart < 0 ? html : html[..quizStart]);
+        AddSection("teori", "Teori", "Læs forklaringerne og afprøv eksemplerne.", quizStart < 0 ? html : html[..quizStart]);
         if (quizStart >= 0)
-            AddSection("quiz", "Quiz — test din viden", "Tjek din forståelse af teorien, før du går videre til opgaverne.",
+            AddSection("quiz", "Quiz", "Test din viden og læs forklaringen efter hvert svar.",
                 html[quizStart..].Replace("<h2 class=\"kc-heading\">", "<h2 class=\"kc-heading\" hidden>", StringComparison.Ordinal));
         if (assignmentHtml is not null)
-            AddSection("opgaver-efter-kapitlet", "Opgaver efter kapitlet", "Nu skal du bruge det, du har lært. Følg opgaverne nedenfor.", assignmentHtml);
+            AddSection("opgaver-efter-kapitlet", "Opgaver", "Brug det, du har lært i kapitlet.", assignmentHtml);
     }
 
     private void AddSection(string id, string title, string description, string html)

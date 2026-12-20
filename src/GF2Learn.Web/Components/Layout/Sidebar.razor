@@ -8,10 +8,16 @@
 }
 
 <aside class="sidebar">
-    <p class="sidebar-title">@Title</p>
+    <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="chapter-links" hidden>
+        <UiIcon Name="list" /> @Title <UiIcon Name="chevron-down" />
+    </button>
+    <nav id="chapter-links" aria-label="@Title">
+    <a class="sidebar-title" href="@IndexHref" data-enhance-nav="@(Nav.Section == ContentSectionType.Projects ? null : "false")">
+        <UiIcon Name="arrow-left" /> @Title
+    </a>
     @if (Nav.Groups.Any(group => group.Items.Any(Gf2RequirementsCatalog.IsRequired)))
     {
-        <p class="sidebar-required-legend"><span class="sidebar-required" aria-hidden="true">★</span> Påkrævet på GF2</p>
+        <p class="sidebar-required-legend"><UiIcon Name="star" /> Påkrævet på GF2</p>
     }
     @foreach (var group in Nav.Groups)
     {
@@ -27,17 +33,22 @@
                     <li>
                         <a href="@item.Href"
                            class="sidebar-link @(active ? "active" : null)"
+                           aria-current="@(active ? "page" : null)"
                            data-enhance-nav="@(Nav.Section is ContentSectionType.Exercises or ContentSectionType.Curriculum ? "false" : null)"
                            data-curriculum-slug="@(Nav.Section == ContentSectionType.Curriculum ? item.Slug : null)"
                            data-exercise-slug="@(Nav.Section == ContentSectionType.Exercises ? item.Slug : null)">
-                            <span class="sidebar-link-text">@item.Title</span>
+                            @if (Nav.Section != ContentSectionType.Projects)
+                            {
+                                <span class="sidebar-number">@NavigationService.ChapterNumber(item).ToString("D2")</span>
+                            }
+                            <span class="sidebar-link-text">@NavigationService.DisplayTitle(item)</span>
                             @if (Gf2RequirementsCatalog.IsRequired(item))
                             {
-                                <span class="sidebar-required" role="img" aria-label="Påkrævet på GF2" title="Påkrævet på GF2">★</span>
+                                <span class="sidebar-required" role="img" aria-label="Påkrævet på GF2" title="Påkrævet på GF2"><UiIcon Name="star" /></span>
                             }
                             @if (IsItemComplete(item))
                             {
-                                <span class="sidebar-check" aria-label="Fuldført" title="@CompleteTitle(item)">✓</span>
+                                <span class="sidebar-check" role="img" aria-label="Fuldført" title="@CompleteTitle(item)"><UiIcon Name="check" /></span>
                             }
                         </a>
                     </li>
@@ -45,12 +56,14 @@
             </ul>
         </div>
     }
+    </nav>
 </aside>
 
 @code {
     [Parameter] public SectionNav? Nav { get; set; }
     [Parameter] public string Title { get; set; } = "Navigation";
     [Parameter] public ContentItem? Current { get; set; }
+    [Parameter, EditorRequired] public string IndexHref { get; set; } = "";
 
     [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
     [Inject] private ContentService Content { get; set; } = default!;

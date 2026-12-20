@@ -36,11 +36,12 @@ public sealed partial class CurriculumSlideBuilder
     {
         var slides = new List<CurriculumSlide>();
         var intro = ExtractIntro(item.Body);
+        var title = NavigationService.DisplayTitle(item);
 
         slides.Add(new CurriculumSlide
         {
             Kind = CurriculumSlideKind.Title,
-            Title = item.Title,
+            Title = title,
             Subtitle = intro,
             LearningGoals = item.Kompetencemaal,
             IsCompact = item.Kompetencemaal.Count == 0 && (intro?.Length ?? 0) <= 180
@@ -51,10 +52,10 @@ public sealed partial class CurriculumSlideBuilder
             slides.Add(new CurriculumSlide
             {
                 Kind = CurriculumSlideKind.Video,
-                Title = item.Title,
+                Title = title,
                 Subtitle = "Video",
                 YoutubeId = item.YoutubeId,
-                VideoTitle = item.Title
+                VideoTitle = title
             });
         }
 

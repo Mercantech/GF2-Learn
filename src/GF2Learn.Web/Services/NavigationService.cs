@@ -4,6 +4,35 @@ namespace GF2Learn.Web.Services;
 
 public sealed class NavigationService(ContentService content)
 {
+    // Pensum bruger danske kapiteloverskrifter og engelske søgetitler i metadata.
+    public static string DisplayTitle(ContentItem item)
+    {
+        if (item.Section == ContentSectionType.Exercises)
+            return item.Title switch
+            {
+                "Control flow" => "Betingelser og programflow",
+                "Loops" => "Løkker",
+                "Strings" => "Tekststrenge",
+                "Mini projects" => "Miniprojekter",
+                _ => item.Title
+            };
+
+        if (item.Section != ContentSectionType.Curriculum || !item.Body.StartsWith("# ", StringComparison.Ordinal))
+            return item.Title;
+
+        var heading = item.Body.AsSpan(2);
+        var end = heading.IndexOfAny('\r', '\n');
+        return (end < 0 ? heading : heading[..end]).Trim().ToString();
+    }
+
+    // Sorteringsrækkefølgen i metadata kan have huller. Vis kapitlets faktiske nummer.
+    public static int ChapterNumber(ContentItem item)
+    {
+        var separator = item.Slug.IndexOf('-');
+        return separator > 0 && int.TryParse(item.Slug.AsSpan(0, separator), out var number)
+            ? number : item.Order;
+    }
+
     public SectionNav GetSectionNav(ContentSectionType section)
     {
         var items = content.GetAll().Where(i => i.Section == section).ToList();
@@ -34,7 +63,7 @@ public sealed class NavigationService(ContentService content)
             .ToList();
 
         if (groups.Count == 0)
-            groups.Add(new NavGroup { Title = "Curriculum", Items = items.OrderBy(i => i.Order).ToList() });
+            groups.Add(new NavGroup { Title = "Pensum", Items = items.OrderBy(i => i.Order).ToList() });
 
         return new SectionNav { Section = ContentSectionType.Curriculum, Groups = groups };
     }
@@ -66,7 +95,7 @@ public sealed class NavigationService(ContentService content)
             return new SectionNav { Section = ContentSectionType.Exercises, Groups = groups };
         }
 
-        var levels = new[] { ("begynder", "Beginner"), ("mellem", "Intermediate"), ("avanceret", "Advanced") };
+        var levels = new[] { ("begynder", "Begynder"), ("mellem", "Mellem"), ("avanceret", "Avanceret") };
         var levelGroups = levels
             .Select(l => new NavGroup
             {
@@ -76,7 +105,7 @@ public sealed class NavigationService(ContentService content)
             .Where(g => g.Items.Count > 0)
             .ToList();
         if (levelGroups.Count == 0)
-            levelGroups.Add(new NavGroup { Title = "Exercises", Items = items.OrderBy(i => i.Order).ToList() });
+            levelGroups.Add(new NavGroup { Title = "Opgaver", Items = items.OrderBy(i => i.Order).ToList() });
         return new SectionNav { Section = ContentSectionType.Exercises, Groups = levelGroups };
     }
 

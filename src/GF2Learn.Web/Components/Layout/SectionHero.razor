@@ -1,9 +1,5 @@
-<section class="section-hero @CssClass">
+<header class="section-hero @CssClass">
     <div class="section-hero-content">
-        @if (!string.IsNullOrWhiteSpace(Eyebrow))
-        {
-            <p class="section-hero-eyebrow">@Eyebrow</p>
-        }
         <h1>@Title</h1>
         @if (!string.IsNullOrWhiteSpace(Lead))
         {
@@ -16,11 +12,10 @@
             @ChildContent
         </div>
     }
-</section>
+</header>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
-    [Parameter] public string? Eyebrow { get; set; }
     [Parameter] public string? Lead { get; set; }
     [Parameter] public string? CssClass { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }

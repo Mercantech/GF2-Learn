@@ -5,70 +5,57 @@
 
 <div class="code-playground code-playground-interactive @RootClass">
     <div class="playground-header @(UseCurriculumHeader ? "playground-header-unified" : null)">
-        @if (UseCurriculumHeader)
+        @if (!string.IsNullOrEmpty(Title))
         {
             <div class="playground-header-start">
-                <span class="code-block-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <UiIcon Name="file-code" />
                 <span class="playground-title">@Title</span>
-                <span class="code-block-lang">@LanguageLabel</span>
+                @if (UseCurriculumHeader)
+                {
+                    <span class="code-block-lang">@LanguageLabel</span>
+                }
             </div>
-        }
-        else
-        {
-            <span class="playground-title">@Title</span>
         }
         @if (ShowRunToolbar)
         {
-            <div class="playground-header-toolbar">
-                @if (UseIconToolbar)
+            <div class="playground-header-toolbar" role="group" aria-label="Kodeværktøjer">
+                <button type="button" class="playground-icon-btn"
+                        disabled="@(_running || !_monacoMounted)"
+                        title="@($"{ResetLabel} til startkoden. Fortryd i editoren med Ctrl+Z.")"
+                        aria-label="@ResetLabel" @onclick="ResetCodeAsync">
+                    <UiIcon Name="rotate-ccw" />
+                    <span class="playground-tool-label">@ResetLabel</span>
+                </button>
+                @if (ShowCopyButton)
                 {
-                    <button type="button"
-                            class="playground-icon-btn playground-icon-btn-run"
-                            disabled="@_running"
-                            title="@GetRunTitle()"
-                            aria-label="@(_running ? "Kører kode" : GetRunTitle())"
-                            @onclick="RunAsync">
-                        @if (_running)
-                        {
-                            <span class="gf2-spinner" aria-hidden="true"></span>
-                        }
-                        else
-                        {
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                                <path d="M8 5v14l11-7z" />
-                            </svg>
-                        }
-                    </button>
-                    <button type="button"
-                            class="playground-icon-btn"
-                            disabled="@_running"
-                            title="@ResetLabel"
-                            aria-label="@ResetLabel"
-                            @onclick="ResetCodeAsync">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                            <path d="M3 3v5h5" />
-                        </svg>
+                    <button type="button" class="playground-icon-btn" title="Kopiér kode"
+                            aria-label="Kopiér kode" @onclick="CopyCodeAsync">
+                        <UiIcon Name="@(_copied ? "check" : "copy")" />
+                        <span class="playground-tool-label">@(_copied ? "Kopieret" : "Kopiér")</span>
                     </button>
                 }
-                else
-                {
-                    <button type="button" class="btn btn-primary btn-sm" disabled="@_running" @onclick="RunAsync">
-                        @(_running ? "Kører…" : RunLabel)
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-sm" disabled="@_running" @onclick="ResetCodeAsync">@ResetLabel</button>
-                    @if (ShowCopyButton)
+                @ToolbarActions
+                <button type="button" class="playground-icon-btn playground-icon-btn-run"
+                        disabled="@(_running || !_monacoMounted)"
+                        title="@($"{RunLabel} (Ctrl+Enter)")" aria-keyshortcuts="Control+Enter Meta+Enter"
+                        @onclick="RunAsync">
+                    @if (_running)
                     {
-                        <button type="button" class="btn btn-ghost btn-sm" @onclick="CopyCodeAsync">Kopier</button>
+                        <span class="gf2-spinner" aria-hidden="true"></span>
                     }
-                }
-                @if (ToolbarActions is not null)
-                {
-                    @ToolbarActions
-                }
+                    else
+                    {
+                        <UiIcon Name="play" />
+                    }
+                    @(_running ? "Kører…" : RunLabel)
+                </button>
             </div>
         }
     </div>
+    @if (_copyError)
+    {
+        <p class="playground-copy-error" role="alert">Markér koden og kopiér den med Ctrl+C. Browseren kunne ikke kopiere automatisk.</p>
+    }
 
     <div id="@_editorId"
          class="playground-editor-host @EditorHostClass @(_monacoMounted ? "playground-editor-host-ready" : "playground-editor-host-loading")"
@@ -76,8 +63,15 @@
 
     @if (ShowOutputPanel)
     {
-        <div class="playground-output-panel">
-            <p class="playground-output-label">Output</p>
+        <div class="playground-output-panel" role="status" aria-atomic="true">
+            <div class="playground-output-label">
+                <UiIcon Name="terminal" />
+                <span>Konsol</span>
+                @if (_elapsed is not null)
+                {
+                    <span class="playground-elapsed">@(_elapsed.Value.TotalMilliseconds.ToString("F0")) ms</span>
+                }
+            </div>
             @if (_running)
             {
                 <p class="playground-output-muted">Kører kode…</p>
@@ -89,6 +83,10 @@
             else if (!string.IsNullOrEmpty(_output))
             {
                 <pre class="playground-output @OutputClass">@_output</pre>
+            }
+            else if (_hasRun)
+            {
+                <p class="playground-output-muted">Programmet kørte uden at skrive til konsollen.</p>
             }
             else
             {
@@ -104,18 +102,13 @@
             <span>@ExpectedOutput</span>
             @if (_expectedMatch == true)
             {
-                <span class="playground-match-badge playground-match-ok">Match</span>
+                <span class="playground-match-badge playground-match-ok">Som forventet</span>
             }
             else if (_expectedMatch == false)
             {
-                <span class="playground-match-badge playground-match-fail">Mismatch</span>
+                <span class="playground-match-badge playground-match-fail">Andet resultat</span>
             }
         </div>
-    }
-
-    @if (_elapsed is not null)
-    {
-        <p class="playground-elapsed">@(_elapsed.Value.TotalMilliseconds.ToString("F0")) ms</p>
     }
 
     @if (Footer is not null)
@@ -131,15 +124,14 @@
     [Parameter] public string ExpectedOutput { get; set; } = "";
     [Parameter] public IReadOnlyList<string> Refs { get; set; } = Array.Empty<string>();
     [Parameter] public bool WrapExerciseMethod { get; set; }
-    [Parameter] public string Title { get; set; } = "Code playground";
-    [Parameter] public string RunLabel { get; set; } = "Run";
-    [Parameter] public string ResetLabel { get; set; } = "Reset";
-    [Parameter] public string EmptyOutputHint { get; set; } = "Tryk Run for at køre din kode i browseren.";
+    [Parameter] public string Title { get; set; } = "C#-editor";
+    [Parameter] public string RunLabel { get; set; } = "Kør";
+    [Parameter] public string ResetLabel { get; set; } = "Nulstil";
+    [Parameter] public string EmptyOutputHint { get; set; } = "Vælg Kør eller tryk Ctrl+Enter.";
     [Parameter] public string RootClass { get; set; } = "";
     [Parameter] public string EditorHostClass { get; set; } = "";
     [Parameter] public bool ShowCopyButton { get; set; } = true;
     [Parameter] public bool ShowRunToolbar { get; set; } = true;
-    [Parameter] public bool UseIconToolbar { get; set; }
     [Parameter] public bool UseCurriculumHeader { get; set; }
     [Parameter] public string LanguageLabel { get; set; } = "C#";
     [Parameter] public bool ShowOutputPanel { get; set; } = true;
@@ -155,6 +147,9 @@
     private string _output = "";
     private string _error = "";
     private bool _running;
+    private bool _hasRun;
+    private bool _copied;
+    private bool _copyError;
     private bool _editorReady;
     private bool _monacoMounted;
     private bool _mountInProgress;
@@ -329,9 +324,6 @@
         _ctrlRunRegistered = true;
     }
 
-    private string GetRunTitle() =>
-        UseIconToolbar ? $"{RunLabel} (Ctrl+Enter)" : RunLabel;
-
     [JSInvokable]
     public Task TriggerCtrlSaveAsync() =>
         InvokeAsync(async () =>
@@ -452,6 +444,7 @@
             _elapsed = result.Elapsed;
             if (result.Success)
             {
+                _hasRun = true;
                 _output = result.Output;
                 _expectedMatch = result.ExpectedMatch;
             }
@@ -469,6 +462,7 @@
     private async Task ResetCodeAsync()
     {
         await SetCodeAsync(InitialCode);
+        _hasRun = false;
         _output = "";
         _error = "";
         _expectedMatch = null;
@@ -477,8 +471,19 @@
 
     private async Task CopyCodeAsync()
     {
-        var code = await GetCodeAsync();
-        await Js.InvokeVoidAsync("navigator.clipboard.writeText", code);
+        _copyError = false;
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", await GetCodeAsync());
+            _copied = true;
+            StateHasChanged();
+            await Task.Delay(1500);
+            _copied = false;
+        }
+        catch (JSException)
+        {
+            _copyError = true;
+        }
     }
 
     public async ValueTask DisposeAsync()

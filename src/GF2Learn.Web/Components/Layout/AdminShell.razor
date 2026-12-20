@@ -2,24 +2,15 @@
 @using GF2Learn.Web.Auth
 
 <div class="app-shell admin-shell">
-    <header class="site-header site-header-app">
-        <div class="site-header-inner">
-            <SiteHeaderBrand />
-            <TopNav />
-            <div class="site-header-actions">
-                <ThemeToggle />
-                <UserMenu />
-            </div>
-        </div>
-    </header>
+    <LandingHeader />
 
     <AuthorizeView Policy="@AdminAuthorizationPolicies.Educator">
         <Authorized>
             <nav class="admin-subnav" aria-label="Administration">
-                <a href="/admin" class="@Active("/admin", exact: true)">Elevoversigt</a>
+                <a href="/admin" aria-current="@(IsOverview ? "page" : null)"><UiIcon Name="users" /> Elevoversigt</a>
                 <AuthorizeView Policy="@AdminAuthorizationPolicies.SuperAdmin" Context="superAdminContext">
                     <Authorized>
-                        <a href="/admin/groups" class="@Active("/admin/groups")">Hold</a>
+                        <a href="/admin/groups" aria-current="@(Path == "/admin/groups" ? "page" : null)"><UiIcon Name="graduation-cap" /> Hold</a>
                     </Authorized>
                 </AuthorizeView>
             </nav>
@@ -27,7 +18,7 @@
     </AuthorizeView>
 
     <div class="app-body admin-app-body">
-        <main class="main-content admin-main">
+        <main class="main-content admin-main" id="main">
             @Body
         </main>
     </div>
@@ -37,14 +28,6 @@
 @code {
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
 
-    private string? Active(string path, bool exact = false)
-    {
-        var current = new Uri(NavigationManager.Uri).AbsolutePath.TrimEnd('/');
-        var target = path.TrimEnd('/');
-        var active = exact
-            ? current.Equals(target, StringComparison.OrdinalIgnoreCase)
-            : current.Equals(target, StringComparison.OrdinalIgnoreCase)
-              || current.StartsWith($"{target}/", StringComparison.OrdinalIgnoreCase);
-        return active ? "active" : null;
-    }
+    private string Path => new Uri(NavigationManager.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant();
+    private bool IsOverview => Path == "/admin" || Path.StartsWith("/admin/students/", StringComparison.Ordinal);
 }

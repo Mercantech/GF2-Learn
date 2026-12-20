@@ -1,92 +1,73 @@
 .curriculum-stages {
     display: flex;
     flex-wrap: wrap;
-    gap: .75rem;
-    margin: 1.5rem 0 2rem;
+    gap: .6rem 1.5rem;
+    margin: 1rem 0 2rem;
+    border-bottom: 1px solid var(--border);
 }
 
 .curriculum-stages a {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: .6rem;
-    padding: .65rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: .65rem;
-    background: var(--surface);
+    gap: .5rem;
+    padding: .65rem 0;
+    border-bottom: 2px solid transparent;
     color: var(--text);
+    font-size: .9rem;
     font-weight: 600;
     text-decoration: none;
 }
 
 .curriculum-stages a:hover,
 .curriculum-stages a:focus-visible {
-    border-color: var(--accent);
-    background: var(--accent-glow);
+    color: var(--accent);
+    border-color: currentColor;
 }
 
-.curriculum-stages a span { color: var(--accent); }
+.curriculum-stages a span { color: var(--accent); font-variant-numeric: tabular-nums; }
 
-.curriculum-stage {
-    margin-top: 3.5rem;
+.curriculum-stage + .curriculum-stage {
+    margin-top: 3rem;
     padding-top: 2rem;
-    border-top: 2px solid var(--border);
-}
-
-.curriculum-stage:first-child {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
+    border-top: 1px solid var(--border);
 }
 
 .curriculum-stage-heading {
     display: flex;
     align-items: flex-start;
-    gap: 1rem;
-    padding: 1.25rem;
-    margin-bottom: 1.75rem;
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--accent);
-    border-radius: .75rem;
-    background: var(--accent-glow);
+    gap: .85rem;
+    margin-bottom: 1.25rem;
 }
 
 .curriculum-stage-number {
     display: grid;
     place-items: center;
-    flex: 0 0 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    background: var(--surface);
+    flex: 0 0 2.1rem;
+    height: 2.1rem;
+    border-radius: var(--radius-sm);
+    background: var(--accent-glow);
     color: var(--accent);
-    font-weight: 700;
+    font-weight: 650;
 }
 
 .markdown-body .curriculum-stage-heading h2 {
     margin: 0;
     padding: 0;
+    background: none;
     border: 0;
-    font-size: 1.4rem;
-    scroll-margin-top: 7rem;
+    font-size: 1.5rem;
+    scroll-margin-top: calc(var(--header-h) + 1.5rem);
+    color: var(--text);
 }
 
 .markdown-body .curriculum-stage-heading p {
-    margin: .4rem 0 0;
+    margin: .2rem 0 0;
     color: var(--text-muted);
+    font-size: .925rem;
 }
 
-.curriculum-stage--opgaver-efter-kapitlet {
-    padding: 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: .75rem;
-    background: var(--surface);
-}
-
-.curriculum-stage--quiz ::deep .knowledge-check {
-    margin-top: 0;
-}
-
-@media (max-width: 600px) {
-    .curriculum-stages { flex-direction: column; }
-    .curriculum-stage-heading { padding: 1rem; gap: .75rem; }
-    .curriculum-stage--opgaver-efter-kapitlet { padding: 1rem; }
+@media (max-width: 36rem) {
+    .curriculum-stages { gap: .25rem 1rem; margin-bottom: 1.5rem; }
+    .curriculum-stages a { font-size: .85rem; gap: .3rem; }
+    .curriculum-stage-heading { gap: .65rem; }
 }

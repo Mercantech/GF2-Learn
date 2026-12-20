@@ -1,18 +1,9 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
 <div class="app-shell">
-    <header class="site-header site-header-app">
-        <div class="site-header-inner">
-            <SiteHeaderBrand />
-            <TopNav />
-            <div class="site-header-actions">
-                <ThemeToggle />
-                <UserMenu />
-            </div>
-        </div>
-    </header>
+    <LandingHeader />
     <div class="app-body">
-        <main class="main-content">
+        <main class="main-content" id="main">
             @Body
         </main>
     </div>

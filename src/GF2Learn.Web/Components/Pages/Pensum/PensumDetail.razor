@@ -7,26 +7,27 @@
 @inject IHttpContextAccessor HttpContextAccessor
 @inject KnowledgeCheckProgressScope ProgressScope
 
-<PageTitle>@(Item?.Title ?? "Curriculum") — GF2 Learn</PageTitle>
+<PageTitle>@(Item is null ? "Pensum" : NavigationService.DisplayTitle(Item)) — GF2 Learn</PageTitle>
 
 @if (Item is null)
 {
-    <p>Emnet blev ikke fundet.</p>
+    <p class="catalog-empty">Emnet blev ikke fundet. <a href="/curriculum">Tilbage til pensum</a></p>
 }
 else
 {
-    <SectionShell Section="ContentSectionType.Curriculum" Title="Curriculum" Current="Item">
+    <SectionShell Section="ContentSectionType.Curriculum" Title="Pensum" Current="Item">
         <div class="curriculum-page"
              data-activity-content-type="curriculum"
              data-activity-content-slug="@Slug">
             <header class="curriculum-header page-header">
-                <p class="breadcrumb"><a href="/curriculum" data-enhance-nav="false">Curriculum</a> / @Item.Title</p>
-                <h1>@Item.Title</h1>
+                <div class="chapter-toolbar">
+                    <p class="breadcrumb"><a href="/curriculum" data-enhance-nav="false">Pensum</a> <UiIcon Name="chevron-right" /> Kapitel @NavigationService.ChapterNumber(Item)</p>
+                    <a href="/curriculum/@Slug/present" class="curriculum-present-link btn btn-secondary btn-sm" data-enhance-nav="false">
+                        <UiIcon Name="presentation" /> Præsenter som slides
+                    </a>
+                </div>
+                <h1>@NavigationService.DisplayTitle(Item)</h1>
                 <ContentMeta Item="Item" />
-                <a href="/curriculum/@Slug/present" class="curriculum-present-link" data-enhance-nav="false">
-                    <span aria-hidden="true">▶</span>
-                    Præsenter som slides
-                </a>
             </header>
             <LearningGoals Item="Item" />
             <MarkdownContent @key="Slug" Item="Item" />

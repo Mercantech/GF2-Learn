@@ -1,33 +1,47 @@
-<section class="gf2-requirements" aria-labelledby="gf2-requirements-heading">
-    <h2 id="gf2-requirements-heading">Hvad skal du gennemføre på GF2?</h2>
-    <p>Læs det krævede pensum, og løs alle opgaver i de fire opgavekapitler nedenfor. Læs først teorien om emnet, og lav derefter de tilhørende opgaver.</p>
-    <div class="gf2-requirements-columns">
-        <div>
-            <h3>Påkrævet pensum · 7 kapitler</h3>
-            <ul>
-                <li><a href="/curriculum/01-introduktion">Getting Started</a></li>
-                <li><a href="/curriculum/02-variabler-og-datatyper">Variables &amp; Data Types</a></li>
-                <li><a href="/curriculum/03-operatorer-og-udtryk">Operators &amp; Expressions</a></li>
-                <li><a href="/curriculum/04-betingelser">Conditionals &amp; Input</a></li>
-                <li><a href="/curriculum/05-loekker">Loops</a></li>
-                <li><a href="/curriculum/13-ldap-active-directory">LDAP &amp; Active Directory</a></li>
-                <li><a href="/curriculum/14-fejlfinding">Debugging</a></li>
-            </ul>
-        </div>
-        <div>
-            <h3>Påkrævede opgaver · 4 kapitler</h3>
-            <h4>Grundlæggende</h4>
-            <ul>
-                <li><a href="/exercises/01-variabler">Kapitel 1 — Variabler</a></li>
-                <li><a href="/exercises/02-input">Kapitel 2 — Input</a></li>
-            </ul>
-            <h4>Logic and loops</h4>
-            <ul>
-                <li><a href="/exercises/03-control-flow">Kapitel 3 — Control flow</a></li>
-                <li><a href="/exercises/04-loops">Kapitel 4 — Loops</a></li>
-            </ul>
+@inject ContentService Content
+
+<details class="gf2-requirements">
+    <summary>
+        <UiIcon Name="target" />
+        <span>
+            <strong>Hvad skal jeg gennemføre på GF2?</strong>
+            <span>@_curriculum.Count emner og @_exercises.Count opgavekapitler</span>
+        </span>
+        <UiIcon Name="chevron-down" />
+    </summary>
+    <div class="gf2-requirements-body">
+        <p>Læs først teorien, og løs derefter alle opgaver i de tilhørende kapitler. Så har du dækket GF2-målpindene for dette programmeringsforløb. De øvrige emner, opgaver og projekter er ekstra træning.</p>
+        <div class="gf2-requirements-columns">
+            <section>
+                <h2>Påkrævet pensum</h2>
+                <ul>
+                    @foreach (var item in _curriculum)
+                    {
+                        <li><a href="@item.Href" data-enhance-nav="false">@NavigationService.DisplayTitle(item)</a></li>
+                    }
+                </ul>
+            </section>
+            <section>
+                <h2>Påkrævede opgaver</h2>
+                <ul>
+                    @foreach (var item in _exercises)
+                    {
+                        <li><a href="@item.Href" data-enhance-nav="false">Kapitel @NavigationService.ChapterNumber(item) — @NavigationService.DisplayTitle(item)</a></li>
+                    }
+                </ul>
+            </section>
         </div>
     </div>
-    <p class="gf2-requirements-goal"><strong>Hvornår er du i mål?</strong> Når du har gennemgået det krævede pensum og løst alle opgaver i de fire kapitler, er du i mål med GF2-målpindene for dette programmeringsforløb.</p>
-    <p>Resten af sidens pensum, opgaver og projekter er ekstra træning og fordybelse. Det gælder også henvisninger til ekstra opgaver efter pensumkapitlerne.</p>
-</section>
+</details>
+
+@code {
+    private List<ContentItem> _curriculum = [];
+    private List<ContentItem> _exercises = [];
+
+    protected override void OnInitialized()
+    {
+        var required = Content.GetAll().Where(Gf2RequirementsCatalog.IsRequired).ToList();
+        _curriculum = required.Where(i => i.Section == ContentSectionType.Curriculum).ToList();
+        _exercises = required.Where(i => i.Section == ContentSectionType.Exercises).ToList();
+    }
+}

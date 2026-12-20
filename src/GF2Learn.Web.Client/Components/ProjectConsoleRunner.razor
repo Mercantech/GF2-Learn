@@ -3,10 +3,8 @@
 @inject IJSRuntime Js
 
 <div class="console-app console-app--stepwise @(_started ? "console-app-has-run" : null)">
-    <div class="console-app-titlebar" aria-hidden="true">
-        <span class="console-app-dot"></span>
-        <span class="console-app-dot"></span>
-        <span class="console-app-dot"></span>
+    <div class="console-app-titlebar">
+        <UiIcon Name="terminal" />
         <span class="console-app-title">@WindowTitle</span>
     </div>
 
@@ -47,13 +45,13 @@
             @if (!_started)
             {
                 <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="StartAsync">
-                    Start program
+                    <UiIcon Name="play" /> Start program
                 </button>
             }
             else if (_completed)
             {
                 <button type="button" class="btn btn-primary btn-sm" disabled="@_busy" @onclick="StartAsync">
-                    Kør igen
+                    <UiIcon Name="rotate-ccw" /> Kør igen
                 </button>
             }
             else if (_busy)

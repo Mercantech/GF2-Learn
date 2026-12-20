@@ -4,101 +4,89 @@
 @using GF2Learn.Web.Auth
 @inject AppAuthStatus AuthStatus
 
-<PageTitle>Profil — GF2 Learn</PageTitle>
+<PageTitle>Min profil — GF2 Learn</PageTitle>
 
 <div class="profile-page">
-    <SectionHero Title="Profil" Eyebrow="Konto" Lead="@(AuthStatus.IsLocal ? "Du er logget ind med en lokal konto." : "Du er logget ind via Mercantec Auth.")" />
+    <header class="profile-heading">
+        <div class="profile-avatar-large" aria-hidden="true">@GetInitials(User)</div>
+        <div>
+            <h1>Min profil</h1>
+            <p>@(AuthStatus.IsLocal ? "Du er logget ind med en lokal konto." : "Du er logget ind via Mercantec Auth.")</p>
+        </div>
+    </header>
 
-    <div class="profile-card">
-        <div class="profile-avatar-large">@GetInitials(User)</div>
+    <section class="profile-block" aria-labelledby="profile-identity-title">
+        <div>
+            <h2 id="profile-identity-title">Konto</h2>
+            <p>Din underviser kan se dit navn, når du er tilmeldt et hold.</p>
+        </div>
         <dl class="profile-list">
-            <div class="profile-row">
+            <div>
                 <dt>Navn</dt>
                 <dd>@(User.FindFirst(ClaimTypes.Name)?.Value ?? "—")</dd>
             </div>
             @if (!AuthStatus.IsLocal)
             {
-                <div class="profile-row">
+                <div>
                     <dt>E-mail</dt>
                     <dd>@(User.FindFirst(ClaimTypes.Email)?.Value ?? "—")</dd>
                 </div>
             }
-            <div class="profile-row">
+            <div>
                 <dt>Bruger-ID</dt>
                 <dd><code>@(User.FindFirst("sub")?.Value ?? "—")</code></dd>
             </div>
-            <div class="profile-row">
-                <dt>Login-metode</dt>
+            <div>
+                <dt>Loginmetode</dt>
                 <dd>@(User.FindFirst("login_method")?.Value ?? "—")</dd>
             </div>
             @if (User.FindAll(ClaimTypes.Role).Any())
             {
-                <div class="profile-row">
+                <div>
                     <dt>Roller</dt>
-                    <dd>
-                        @foreach (var role in User.FindAll(ClaimTypes.Role))
-                        {
-                            <span class="meta-chip">@role.Value</span>
-                        }
-                    </dd>
+                    <dd>@string.Join(", ", User.FindAll(ClaimTypes.Role).Select(role => role.Value))</dd>
                 </div>
             }
         </dl>
-        <div class="profile-actions">
-            <a href="/curriculum" class="btn btn-secondary">Fortsæt med pensum</a>
-            <LogoutButton CssClass="btn btn-ghost" />
-        </div>
-    </div>
-
-    <section class="profile-card theme-settings" aria-labelledby="theme-settings-title">
-        <div class="theme-settings-heading">
-            <div>
-                <span class="theme-settings-eyebrow">Indstillinger</span>
-                <h2 id="theme-settings-title">Design</h2>
-            </div>
-            <p>Vælg det tema, der skal bruges på denne enhed.</p>
-        </div>
-
-        <div class="theme-options" role="group" aria-label="Vælg design">
-            <button type="button" class="theme-option" data-theme-option="light" aria-pressed="false">
-                <span class="theme-option-preview theme-option-preview-light" aria-hidden="true">
-                    <span>GF2&gt;_</span>
-                </span>
-                <span class="theme-option-copy">
-                    <strong>Lys</strong>
-                    <small>Klar og rolig</small>
-                </span>
-                <span class="theme-option-check" aria-hidden="true">Valgt</span>
-            </button>
-
-            <button type="button" class="theme-option" data-theme-option="dark" aria-pressed="false">
-                <span class="theme-option-preview theme-option-preview-dark" aria-hidden="true">
-                    <span>GF2&gt;_</span>
-                </span>
-                <span class="theme-option-copy">
-                    <strong>Mørk</strong>
-                    <small>Dæmpet og moderne</small>
-                </span>
-                <span class="theme-option-check" aria-hidden="true">Valgt</span>
-            </button>
-
-            <button type="button" class="theme-option" data-theme-option="dos" aria-pressed="false">
-                <span class="theme-option-preview theme-option-preview-dos" aria-hidden="true">
-                    <span>C:\GF2&gt;_</span>
-                </span>
-                <span class="theme-option-copy">
-                    <strong>DOS</strong>
-                    <small>Klassisk terminalgrøn</small>
-                </span>
-                <span class="theme-option-check" aria-hidden="true">Valgt</span>
-            </button>
-        </div>
-
-        <p class="theme-settings-status" data-theme-status aria-live="polite"></p>
     </section>
+
+    <section class="profile-block theme-settings" aria-labelledby="theme-settings-title">
+        <div>
+            <h2 id="theme-settings-title">Udseende</h2>
+            <p>Dit valg gemmes på denne enhed.</p>
+            <span class="visually-hidden" data-theme-status aria-live="polite"></span>
+        </div>
+        <div class="theme-options" role="group" aria-labelledby="theme-settings-title">
+            @foreach (var theme in Themes)
+            {
+                <button type="button" class="theme-option" data-theme-option="@theme.Id" aria-pressed="false">
+                    <span class="theme-option-preview" aria-hidden="true">
+                        <span>@theme.Prompt</span>
+                        <span>Hej GF2!</span>
+                    </span>
+                    <span class="theme-option-label">
+                        @theme.Label
+                        <span class="theme-option-check" aria-hidden="true"><UiIcon Name="check" /></span>
+                    </span>
+                </button>
+            }
+        </div>
+    </section>
+
+    <div class="profile-actions">
+        <a href="/curriculum" class="btn btn-primary"><UiIcon Name="book-open" /> Fortsæt med pensum</a>
+        <a href="/join" class="btn btn-secondary"><UiIcon Name="users" /> Tilmeld hold</a>
+        <LogoutButton CssClass="btn btn-ghost" />
+    </div>
 </div>
 
 @code {
+    private static readonly (string Id, string Label, string Prompt)[] Themes =
+    [
+        ("light", "Lys", "GF2>"),
+        ("dark", "Mørk", "GF2>"),
+        ("dos", "DOS", @"C:\GF2>")
+    ];
     [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
     private ClaimsPrincipal User { get; set; } = new(new ClaimsIdentity());
 

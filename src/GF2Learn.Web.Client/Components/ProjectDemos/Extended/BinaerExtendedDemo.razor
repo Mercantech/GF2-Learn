@@ -1,13 +1,15 @@
 
 <ProjectDemoShell>
-    <select class="project-demo-input" @bind="_mode">
+    <label for="binary-mode">Konvertering</label>
+    <select id="binary-mode" class="project-demo-input" @bind="_mode">
         <option value="b2d">Binær → decimal (4 oktetter)</option>
         <option value="d2b">Decimal → binær (4 oktetter)</option>
     </select>
-    <input class="project-demo-input project-demo-input-wide" @bind="_input" />
+    <label for="binary-input">IP-adresse</label>
+    <input id="binary-input" class="project-demo-input project-demo-input-wide" @bind="_input" />
     <button type="button" class="btn btn-primary btn-sm" @onclick="Convert">Konvertér</button>
-    @if (_output is not null) { <p class="project-demo-feedback">@_output</p> }
-    @if (_error is not null) { <p class="project-demo-feedback project-demo-error">@_error</p> }
+    @if (_output is not null) { <p role="status" class="project-demo-feedback">@_output</p> }
+    @if (_error is not null) { <p role="status" class="project-demo-feedback project-demo-error">@_error</p> }
 </ProjectDemoShell>
 
 @code {

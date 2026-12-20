@@ -2,17 +2,40 @@
 @using System.Net.Http.Json
 @using GF2Learn.Web.Client.Models
 @using GF2Learn.Web.Client.Services
+@inject NavigationManager Navigation
+
+@if (_parts.Length > 1)
+{
+    <nav class="exercise-jumps" aria-label="Gå til opgavedel">
+        <span>Gå til del</span>
+        @foreach (var part in _parts)
+        {
+            var number = part.PartIndex + 1;
+            var verified = IsPartVerified(part.PartIndex);
+            <a href="@($"{Navigation.Uri.Split('#')[0]}#del-{number}")"
+               class="@(verified ? "is-verified" : null)"
+               aria-label="@($"Opgavedel {number}{(verified ? ", godkendt" : "")}")">
+                @if (verified)
+                {
+                    <UiIcon Name="check" />
+                }
+                @number
+            </a>
+        }
+    </nav>
+}
 
 @foreach (var segment in _segments)
 {
     @if (segment is ExercisePartSegment part)
     {
-        <section class="exercise-part exercise-part-ide" data-part-index="@part.PartIndex" data-content-slug="@ContentSlug">
+        <section id="@($"del-{part.PartIndex + 1}")" tabindex="-1" class="exercise-part exercise-part-ide" data-part-index="@part.PartIndex" data-content-slug="@ContentSlug">
             @((MarkupString)part.CardHtml)
             <ExercisePartEditor @key="@($"{ContentSlug}-{part.PartIndex}")"
                                 ContentSlug="@ContentSlug"
                                 PartIndex="@part.PartIndex"
                                 InitialCode="@part.Code"
+                                IsGuest="@_isGuest"
                                 SavedCode="@GetSavedCode(part.PartIndex)"
                                 IsVerified="@IsPartVerified(part.PartIndex)"
                                 OnSaved="HandleSavedAsync"
@@ -36,11 +59,15 @@
     [Inject] private IHttpClientFactory HttpClientFactory { get; set; } = default!;
 
     private IReadOnlyList<ExercisePageSegment> _segments = [];
+    private ExercisePartSegment[] _parts = [];
+    private bool _isGuest;
+    private readonly HashSet<int> _newlyVerified = [];
     private List<ExercisePartAnswerDto> _resolvedParts = [];
 
     protected override void OnParametersSet()
     {
         _segments = ExerciseSegmentBuilder.Build(Blocks);
+        _parts = _segments.OfType<ExercisePartSegment>().ToArray();
         if (SavedParts.Count > 0)
             _resolvedParts = SavedParts.ToList();
     }
@@ -49,6 +76,15 @@
     {
         if (_resolvedParts.Count > 0)
             return;
+
+        // This component runs in WebAssembly only. Resolve guest mode before
+        // mounting the individual editors so they can skip version lookups.
+        if (Js is IJSInProcessRuntime browser)
+        {
+            _isGuest = browser.Invoke<bool>("gf2ExerciseProgress.isGuest");
+            if (_isGuest)
+                return;
+        }
 
         await ReloadLocalPartsAsync();
         if (_resolvedParts.Count > 0)
@@ -74,7 +110,7 @@
         _resolvedParts.FirstOrDefault(p => p.PartIndex == partIndex)?.AnswerText;
 
     private bool IsPartVerified(int partIndex) =>
-        VerifiedParts.Any(v => v.PartIndex == partIndex && v.IsSolved);
+        _newlyVerified.Contains(partIndex) || VerifiedParts.Any(v => v.PartIndex == partIndex && v.IsSolved);
 
     private async Task HandleSavedAsync()
     {
@@ -84,6 +120,7 @@
 
     private async Task HandleVerifiedAsync(int partIndex)
     {
+        _newlyVerified.Add(partIndex);
         try
         {
             await Js.InvokeVoidAsync("gf2ExerciseProgress.markPartComplete", ContentSlug, partIndex);

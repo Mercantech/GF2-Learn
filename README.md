@@ -25,6 +25,10 @@ Se [deployment og `.env`](DEPLOYMENT.md) for lokal Docker, Dokploy og valg af lo
 
 Pensum, opgaver og projekter er **offentligt tilgængelige**. `/profile` kræver login.
 
+Tryk **Ctrl+K** eller **⌘+K** for at søge på tværs af de tre sektioner. Brug piletasterne til at vælge et resultat, Enter til at åbne det og Escape til at lukke søgningen. I kodeeditoren har editorens egne genveje forrang.
+
+Filtre og søgeord på oversigtssider følger med, når du deler adressen. Forsidens **Senest åbnet** husker den seneste indholdsside i den aktuelle fane. Det er en genvej til siden og siger intet om, hvor meget du har gennemført.
+
 ## Lokal udvikling
 
 Den dokumenterede Docker-opsætning starter både appen og PostgreSQL. Ved direkte udvikling med .NET 10 SDK kan du starte webprojektet fra projektroden.

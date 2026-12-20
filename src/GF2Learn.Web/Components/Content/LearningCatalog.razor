@@ -1,0 +1,182 @@
+@using System.Security.Claims
+@inject NavigationService Navigation
+@inject IHttpContextAccessor HttpContextAccessor
+@inject KnowledgeCheckCatalog QuizCatalog
+@inject ExerciseCatalog ExerciseCatalog
+@inject KnowledgeCheckProgressScope QuizProgress
+@inject ExerciseProgressScope ExerciseProgress
+
+<article class="learning-catalog" data-learning-catalog>
+    <SectionHero Title="@Title" Lead="@Lead">
+        @if (Section == ContentSectionType.Curriculum)
+        {
+            <a href="/undervisningsvejledning" class="btn btn-secondary"><UiIcon Name="graduation-cap" /> Undervisningsvejledning</a>
+        }
+    </SectionHero>
+
+    @if (!IsProject)
+    {
+        <Gf2Requirements />
+    }
+
+    @if (_items.Count == 0)
+    {
+        <p>Der er endnu ikke udgivet indhold her.</p>
+    }
+    else
+    {
+        <div class="catalog-tools" hidden>
+            <div class="catalog-filters" role="group" aria-label="@(IsProject ? "Vælg niveau" : "Vælg krav")">
+                <button type="button" data-filter="" aria-pressed="true">Alle <span>@_items.Count</span></button>
+                @if (IsProject)
+                {
+                    @foreach (var group in _nav.Groups)
+                    {
+                        <button type="button" data-filter="@group.Items[0].Difficulty" aria-pressed="false">@group.Title <span>@group.Items.Count</span></button>
+                    }
+                }
+                else
+                {
+                    var requiredCount = _items.Count(Gf2RequirementsCatalog.IsRequired);
+                    <button type="button" data-filter="krav" aria-pressed="false">Påkrævet <span>@requiredCount</span></button>
+                    <button type="button" data-filter="ekstra" aria-pressed="false">Ekstra <span>@(_items.Count - requiredCount)</span></button>
+                }
+            </div>
+            <label class="catalog-search">
+                <UiIcon Name="search" />
+                <input type="search" aria-label="@SearchLabel" placeholder="@SearchLabel" autocomplete="off" />
+            </label>
+            <span class="catalog-result-count" role="status"></span>
+        </div>
+
+        <div class="catalog-empty" hidden>
+            <p>Ingen resultater. Prøv et andet søgeord, eller vis alle igen.</p>
+            <button type="button" class="btn btn-secondary" data-reset>Vis alle</button>
+        </div>
+
+        @foreach (var group in _nav.Groups)
+        {
+            <section class="catalog-group" data-group="@group.Title">
+                <h2>@group.Title</h2>
+                @if (IsProject)
+                {
+                    <div class="project-grid">
+                        @foreach (var project in group.Items)
+                        {
+                            <ProjectTeaser Item="project" />
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="index-list">
+                        @foreach (var item in group.Items)
+                        {
+                            var required = Gf2RequirementsCatalog.IsRequired(item);
+                            var title = NavigationService.DisplayTitle(item);
+                            var progress = _progress.GetValueOrDefault(item.Slug);
+                            var isComplete = progress.Total > 0 && progress.Done == progress.Total;
+                            <a class="index-item" href="@item.Href" data-enhance-nav="false"
+                               data-exercise-slug="@(IsExercise ? item.Slug : null)"
+                               data-curriculum-slug="@(IsExercise ? null : item.Slug)"
+                               data-category="@(required ? "krav" : "ekstra")"
+                               data-terms="@SearchTerms(item)">
+                                <span class="index-order">@NavigationService.ChapterNumber(item).ToString("D2")</span>
+                                <span class="index-item-body">
+                                    <strong>@title</strong>
+                                    @if (title != item.Title)
+                                    {
+                                        <span class="index-subtitle" lang="en">@item.Title</span>
+                                    }
+                                </span>
+                                @if (required)
+                                {
+                                    <span class="index-required" title="Påkrævet på GF2">
+                                        <UiIcon Name="star" />
+                                        <span>Påkrævet</span>
+                                    </span>
+                                }
+                                <span class="index-meta">
+                                    @if (progress.Done > 0)
+                                    {
+                                        <span>@progress.Done af @progress.Total @(IsExercise ? "løst" : "besvaret")</span>
+                                    }
+                                    else if (IsExercise)
+                                    {
+                                        <span>@progress.Total @(progress.Total == 1 ? "opgave" : "opgaver")</span>
+                                    }
+                                    else if (item.Timer > 0)
+                                    {
+                                        <UiIcon Name="clock" />
+                                        <span>@item.Timer @(item.Timer == 1 ? "time" : "timer")</span>
+                                    }
+                                </span>
+                                @if (isComplete)
+                                {
+                                    <span class="index-check" role="img" aria-label="Fuldført" title="Fuldført"><UiIcon Name="check" /></span>
+                                }
+                                else
+                                {
+                                    <span class="index-arrow"><UiIcon Name="chevron-right" /></span>
+                                }
+                            </a>
+                        }
+                    </div>
+                }
+            </section>
+        }
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ContentSectionType Section { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Lead { get; set; } = "";
+
+    private SectionNav _nav = new();
+    private List<ContentItem> _items = [];
+    private readonly Dictionary<string, (int Done, int Total)> _progress = [];
+    private bool IsExercise => Section == ContentSectionType.Exercises;
+    private bool IsProject => Section == ContentSectionType.Projects;
+    private string SearchLabel => $"Søg i {Title.ToLowerInvariant()}";
+
+    private static string SearchTerms(ContentItem item) =>
+        $"{item.Slug} {item.Title} {NavigationService.DisplayTitle(item)} {string.Join(' ', item.Topics)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _nav = Navigation.GetSectionNav(Section);
+        _items = _nav.Groups.SelectMany(group => group.Items).ToList();
+        if (IsProject)
+            return;
+
+        var user = HttpContextAccessor.HttpContext?.User;
+        var sub = user?.FindFirstValue(ClaimTypes.NameIdentifier) ?? user?.FindFirstValue("sub");
+        var signedIn = user?.Identity?.IsAuthenticated == true && sub is not null;
+        if (IsExercise)
+        {
+            var exercises = _items.Select(item => (item.Slug, Total: ExerciseCatalog.CountParts(item.Body))).ToList();
+            foreach (var item in exercises)
+                _progress[item.Slug] = (0, item.Total);
+
+            if (!signedIn) return;
+
+            var saved = await ExerciseProgress.TryExecuteAsync(
+                (service, ct) => service.GetExerciseProgressAsync(sub!, exercises, ct),
+                fallback: (IReadOnlyList<ExerciseChapterProgress>)[]);
+
+            foreach (var item in saved)
+                _progress[item.ContentSlug] = (item.CompletedParts, item.TotalParts);
+        }
+        else if (signedIn)
+        {
+            var chapters = _items.Select(item => (item.Slug, QuizCatalog.CountQuestions(item.Body))).ToList();
+            var saved = await QuizProgress.TryExecuteAsync(
+                (service, ct) => service.GetCurriculumProgressAsync(sub!, chapters, ct),
+                fallback: (IReadOnlyList<CurriculumChapterProgress>)[]);
+
+            foreach (var item in saved)
+                _progress[item.ContentSlug] = (item.AnsweredQuestions, item.TotalQuestions);
+        }
+    }
+}

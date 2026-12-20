@@ -1,10 +1,8 @@
 @inject CSharpRunnerService Runner
 
 <div class="console-app @(_hasRun ? "console-app-has-run" : "")">
-    <div class="console-app-titlebar" aria-hidden="true">
-        <span class="console-app-dot"></span>
-        <span class="console-app-dot"></span>
-        <span class="console-app-dot"></span>
+    <div class="console-app-titlebar">
+        <UiIcon Name="terminal" />
         <span class="console-app-title">@WindowTitle</span>
     </div>
 
@@ -60,6 +58,7 @@
 
         <div class="console-app-toolbar">
             <button type="button" class="btn btn-primary btn-sm" disabled="@_running" @onclick="RunAsync">
+                <UiIcon Name="play" />
                 @(_running ? "Kører…" : _hasRun ? "Kør igen" : "Start program")
             </button>
             @if (_usesReadLine && _stdinFields.Count > 0)

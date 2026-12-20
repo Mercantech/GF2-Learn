@@ -12,11 +12,10 @@
 
 <div class="join-page">
     <section class="join-card" aria-labelledby="join-heading">
-        <div class="join-icon" aria-hidden="true">👥</div>
+        <div class="join-icon"><UiIcon Name="@(_result is { Success: true } ? "check" : "users")" /></div>
 
         @if (_result is { Success: true })
         {
-            <p class="admin-eyebrow">Tilmelding gennemført</p>
             <h1 id="join-heading">Du er med på holdet</h1>
             <div class="admin-alert admin-alert-success" role="status">
                 <span>@_result.Message</span>
@@ -26,7 +25,6 @@
         }
         else if (HasInvite)
         {
-            <p class="admin-eyebrow">Holdinvitation</p>
             <h1 id="join-heading">Bekræft din invitation</h1>
             <p>Du er blevet inviteret til et hold i GF2 Learn. Bekræft for at blive tilknyttet holdet.</p>
 
@@ -42,7 +40,6 @@
         }
         else
         {
-            <p class="admin-eyebrow">Elevtilmelding</p>
             <h1 id="join-heading">Tilmeld dig et hold</h1>
             <p>Skriv holdkoden, du har fået af din underviser. Bindestregen er valgfri.</p>
 
@@ -51,6 +48,7 @@
                 <input id="join-code"
                        class="join-code-input"
                        @bind="_code"
+                       @bind:event="oninput"
                        maxlength="20"
                        inputmode="text"
                        autocomplete="one-time-code"
@@ -74,7 +72,7 @@
     </section>
 
     <aside class="join-privacy-note">
-        <strong>Hvad deles med underviseren?</strong>
+        <strong><UiIcon Name="shield-check" /> Hvad deles med underviseren?</strong>
         <p>Underviseren kan se din aktivitet og gennemførte opgaver. Dine rå svar vises ikke.</p>
     </aside>
 </div>

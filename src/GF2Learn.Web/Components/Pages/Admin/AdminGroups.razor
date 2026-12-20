@@ -8,16 +8,13 @@
 @inject ILearningGroupService GroupService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
+@inject IJSRuntime Js
 
-<PageTitle>Hold — Admin</PageTitle>
+<PageTitle>Hold — GF2 Learn</PageTitle>
 
 <div class="admin-workspace">
     <header class="admin-page-header">
-        <div>
-            <p class="admin-eyebrow">Superadmin</p>
-            <h1>Holdadministration</h1>
-            <p>Opret hold, tilknyt registrerede elever og lav invitationslinks eller holdkoder.</p>
-        </div>
+        <h1>Holdadministration</h1>
     </header>
 
     @if (!string.IsNullOrWhiteSpace(_error))
@@ -46,10 +43,7 @@
         <div class="admin-groups-layout">
             <aside class="admin-panel admin-groups-sidebar" aria-labelledby="groups-heading">
                 <div class="admin-panel-heading">
-                    <div>
-                        <p class="admin-eyebrow">Oversigt</p>
-                        <h2 id="groups-heading">Hold</h2>
-                    </div>
+                    <h2 id="groups-heading">Hold</h2>
                     <span class="admin-count-badge">@_groups.Count</span>
                 </div>
 
@@ -57,13 +51,14 @@
                     <label class="admin-field">
                         <span>Nyt holdnavn</span>
                         <input @bind="_newGroupName"
+                               @bind:event="oninput"
                                maxlength="160"
-                               placeholder="Fx GF2A · efterår 2026"
+                               placeholder="Fx GF2A efterår"
                                autocomplete="off"
                                disabled="@_busy" />
                     </label>
                     <button type="submit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_newGroupName) || !HasActor)">
-                        Opret hold
+                        <UiIcon Name="users" /> Opret hold
                     </button>
                 </form>
 
@@ -73,11 +68,10 @@
                 }
                 else
                 {
-                    <div class="admin-group-list" role="list" aria-label="Oprettede hold">
+                    <div class="admin-group-list" role="group" aria-label="Oprettede hold">
                         @foreach (var group in _groups)
                         {
                             <button type="button"
-                                    role="listitem"
                                     class="admin-group-option @(group.Id == _selectedGroupId ? "active" : null)"
                                     @onclick="() => SelectGroupAsync(group.Id)"
                                     disabled="@_busy"
@@ -103,7 +97,7 @@
                 @if (_selectedGroupId is null)
                 {
                     <div class="admin-empty-state admin-panel">
-                        <span aria-hidden="true">👥</span>
+                        <UiIcon Name="users" />
                         <h2>Vælg et hold</h2>
                         <p>Vælg et eksisterende hold i listen, eller opret et nyt.</p>
                     </div>
@@ -120,7 +114,6 @@
                     <article class="admin-panel admin-group-overview">
                         <div class="admin-panel-heading admin-group-title-row">
                             <div>
-                                <p class="admin-eyebrow">Valgt hold</p>
                                 <h2>@_group.Name</h2>
                                 <p>@_group.Members.Count elev@(_group.Members.Count == 1 ? "" : "er")</p>
                             </div>
@@ -144,9 +137,8 @@
                         <h2 id="group-access-heading" class="visually-hidden">Adgang til holdet</h2>
                         <article class="admin-panel admin-access-card">
                             <div>
-                                <p class="admin-eyebrow">Genbrugelig</p>
                                 <h3>Holdkode</h3>
-                                <p>Elever skriver koden på siden “Tilmeld hold”. En ny kode erstatter den gamle.</p>
+                                <p>Alle på holdet kan bruge koden under “Tilmeld hold”. En ny kode erstatter den gamle.</p>
                             </div>
                             <button type="button"
                                     class="btn btn-secondary"
@@ -160,13 +152,14 @@
                                     <span>Nuværende kode</span>
                                     <code>@_joinCode.Value</code>
                                     <small>@ExpiryText(_joinCode.ExpiresAt)</small>
+                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="() => CopyAccessAsync(false)">Kopiér kode</button>
+                                    <small>@_codeFeedback</small>
                                 </div>
                             }
                         </article>
 
                         <article class="admin-panel admin-access-card">
                             <div>
-                                <p class="admin-eyebrow">Én elev</p>
                                 <h3>Invitationslink</h3>
                                 <p>Linket kan bruges én gang og udløber automatisk efter 14 dage.</p>
                             </div>
@@ -181,8 +174,13 @@
                                 <div class="admin-generated-access admin-generated-link" role="status">
                                     <span>Nuværende invitationslink</span>
                                     <a href="@AbsoluteInviteUrl" target="_blank" rel="noopener noreferrer">@AbsoluteInviteUrl</a>
-                                    <code class="admin-raw-token">Token: @_invite.Value</code>
                                     <small>@ExpiryText(_invite.ExpiresAt)</small>
+                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="() => CopyAccessAsync(true)">Kopiér link</button>
+                                    <small>@_inviteFeedback</small>
+                                    <details>
+                                        <summary>Vis invitationens token</summary>
+                                        <code class="admin-raw-token">@_invite.Value</code>
+                                    </details>
                                 </div>
                             }
                         </article>
@@ -190,11 +188,8 @@
 
                     <section class="admin-table-section" aria-labelledby="members-heading">
                         <div class="admin-table-heading">
-                            <div>
-                                <p class="admin-eyebrow">Tilknyttet</p>
-                                <h2 id="members-heading">Elever på holdet</h2>
-                            </div>
-                            <span>@_group.Members.Count elever</span>
+                            <h2 id="members-heading">Elever på holdet</h2>
+                            <span>@_group.Members.Count elev@(_group.Members.Count == 1 ? "" : "er")</span>
                         </div>
                         @if (_group.Members.Count == 0)
                         {
@@ -219,19 +214,23 @@
                                     <tbody>
                                         @foreach (var member in _group.Members)
                                         {
-                                            <tr>
-                                                <td><a href="/admin/students/@member.UserId">@member.StudentLabel</a></td>
-                                                <td>@(string.IsNullOrWhiteSpace(member.Nickname) ? "—" : member.Nickname)</td>
-                                                <td>@member.JoinedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
-                                                <td><span class="admin-chip">@SourceText(member.Source)</span></td>
+                                            <tr @key="member.UserId">
+                                                <td data-label="Elev"><a href="/admin/students/@member.UserId">@member.StudentLabel</a></td>
+                                                <td data-label="Kaldenavn">@(string.IsNullOrWhiteSpace(member.Nickname) ? "—" : member.Nickname)</td>
+                                                <td data-label="Tilmeldt">@member.JoinedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                                <td data-label="Kilde"><span class="admin-chip">@SourceText(member.Source)</span></td>
                                                 <td class="admin-actions-cell">
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-ghost admin-danger-button"
-                                                            @onclick="() => RemoveMemberAsync(member.UserId)"
-                                                            disabled="@_busy"
-                                                            aria-label="Fjern @member.StudentLabel fra holdet">
-                                                        Fjern
-                                                    </button>
+                                                    @if (_confirmRemove == member.UserId)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="() => _confirmRemove = null" disabled="@_busy">Annuller</button>
+                                                        <button type="button" class="btn btn-sm btn-ghost admin-danger-button" @onclick="() => RemoveMemberAsync(member.UserId)"
+                                                                disabled="@_busy" aria-label="Bekræft fjernelse af @member.StudentLabel fra holdet">Bekræft fjernelse</button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-ghost admin-danger-button" @onclick="() => _confirmRemove = member.UserId"
+                                                                disabled="@_busy" aria-label="Fjern @member.StudentLabel fra holdet">Fjern</button>
+                                                    }
                                                 </td>
                                             </tr>
                                         }
@@ -243,16 +242,13 @@
 
                     <section class="admin-table-section" aria-labelledby="available-heading">
                         <div class="admin-table-heading admin-available-heading">
-                            <div>
-                                <p class="admin-eyebrow">Manuel tildeling</p>
-                                <h2 id="available-heading">Tilføj registreret elev</h2>
-                            </div>
+                            <h2 id="available-heading">Tilføj registreret elev</h2>
                             <form class="admin-inline-search" @onsubmit="SearchStudentsAsync" @onsubmit:preventDefault>
                                 <label class="visually-hidden" for="student-search">Søg blandt registrerede elever</label>
                                 <input id="student-search"
                                        type="search"
                                        @bind="_studentSearch"
-                                       placeholder="Søg efter navn, kaldenavn eller elev-ID"
+                                       placeholder="Navn, kaldenavn eller ID"
                                        autocomplete="off"
                                        disabled="@_busy" />
                                 <button type="submit" class="btn btn-secondary" disabled="@_busy">Søg</button>
@@ -285,14 +281,14 @@
                                         @foreach (var student in AvailableStudents)
                                         {
                                             <tr>
-                                                <td>@student.StudentLabel</td>
-                                                <td>@(string.IsNullOrWhiteSpace(student.Nickname) ? "—" : student.Nickname)</td>
+                                                <td data-label="Elev">@student.StudentLabel</td>
+                                                <td data-label="Kaldenavn">@(string.IsNullOrWhiteSpace(student.Nickname) ? "—" : student.Nickname)</td>
                                                 <td class="admin-actions-cell">
                                                     <button type="button"
                                                             class="btn btn-sm btn-secondary"
                                                             @onclick="() => AddMemberAsync(student.UserId)"
                                                             disabled="@(_busy || !HasActor)">
-                                                        Tilføj
+                                                        <UiIcon Name="user-plus" /> Tilføj
                                                     </button>
                                                 </td>
                                             </tr>
@@ -315,6 +311,9 @@
     private GeneratedGroupAccessDto? _joinCode;
     private GeneratedGroupAccessDto? _invite;
     private Guid? _selectedGroupId;
+    private Guid? _confirmRemove;
+    private string? _codeFeedback;
+    private string? _inviteFeedback;
     private string _newGroupName = string.Empty;
     private string _studentSearch = string.Empty;
     private string? _actorSub;
@@ -392,14 +391,11 @@
             return;
 
         _busy = true;
-        _selectedGroupId = groupId;
-        _studentSearch = string.Empty;
-        _joinCode = null;
-        _invite = null;
         ClearMessages();
         try
         {
             _group = await GroupService.GetGroupAsync(groupId, cancellationToken: _disposeCts.Token);
+            ChangeSelection(groupId);
         }
         catch (Exception exception)
         {
@@ -419,11 +415,46 @@
         var name = _newGroupName.Trim();
         await PerformAsync(async () =>
         {
-            _selectedGroupId = await GroupService.CreateGroupAsync(name, _actorSub!, _disposeCts.Token);
+            var groupId = await GroupService.CreateGroupAsync(name, _actorSub!, _disposeCts.Token);
+            _group = null;
+            ChangeSelection(groupId);
             _newGroupName = string.Empty;
-            _studentSearch = string.Empty;
             await LoadGroupsCoreAsync();
         }, $"Holdet {name} er oprettet.");
+    }
+
+    private void ChangeSelection(Guid groupId)
+    {
+        _selectedGroupId = groupId;
+        _studentSearch = string.Empty;
+        _confirmRemove = null;
+        _joinCode = null;
+        _invite = null;
+        _codeFeedback = null;
+        _inviteFeedback = null;
+    }
+
+    private async Task CopyAccessAsync(bool invite)
+    {
+        var text = invite ? AbsoluteInviteUrl : _joinCode?.Value;
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        string message;
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", text);
+            message = invite ? "Link kopieret" : "Kode kopieret";
+        }
+        catch (JSException)
+        {
+            message = "Kopiér teksten manuelt. Browseren kunne ikke bruge udklipsholderen.";
+        }
+
+        if (invite && text == AbsoluteInviteUrl)
+            _inviteFeedback = message;
+        if (!invite && text == _joinCode?.Value)
+            _codeFeedback = message;
     }
 
     private async Task ToggleArchiveAsync()
@@ -464,6 +495,7 @@
         await PerformAsync(async () =>
         {
             await GroupService.RemoveMemberAsync(_group.Id, userId, _disposeCts.Token);
+            _confirmRemove = null;
             await LoadGroupsCoreAsync();
         }, "Eleven er fjernet fra holdet.");
     }
@@ -487,6 +519,7 @@
         await PerformAsync(async () =>
         {
             _joinCode = await GroupService.GenerateJoinCodeAsync(_group.Id, _actorSub!, _disposeCts.Token);
+            _codeFeedback = null;
         }, "En ny holdkode er genereret. Den tidligere kode virker ikke længere.");
     }
 
@@ -498,6 +531,7 @@
         await PerformAsync(async () =>
         {
             _invite = await GroupService.GenerateInviteLinkAsync(_group.Id, _actorSub!, _disposeCts.Token);
+            _inviteFeedback = null;
         }, "Invitationslinket er klar til deling.");
     }
 

@@ -1,0 +1,17 @@
+@if (Total > 0)
+{
+    <div class="admin-progress-cell">
+        <progress value="@Completed" max="@Total" aria-label="@Label" aria-valuetext="@($"{Completed} af {Total}")"></progress>
+        <span>@Math.Round(Completed * 100d / Total)%</span>
+    </div>
+}
+else
+{
+    <span class="admin-muted" title="Ingen opgavedele eller spørgsmål">—</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Completed { get; set; }
+    [Parameter, EditorRequired] public int Total { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+}

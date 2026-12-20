@@ -8,26 +8,26 @@
 @inject IHttpContextAccessor HttpContextAccessor
 @inject KnowledgeCheckProgressScope ProgressScope
 
-<PageTitle>@(Item?.Title ?? "Præsentation") — GF2 Learn</PageTitle>
+<PageTitle>@(Item is null ? "Præsentation" : NavigationService.DisplayTitle(Item)) — GF2 Learn</PageTitle>
 
 @if (Item is null)
 {
     <div class="slide-deck-missing">
         <p>Emnet blev ikke fundet.</p>
-        <a href="/curriculum" data-enhance-nav="false">Tilbage til curriculum</a>
+        <a href="/curriculum" data-enhance-nav="false">Tilbage til pensum</a>
     </div>
 }
 else if (_slides.Count == 0)
 {
     <div class="slide-deck-missing">
         <p>Der er intet indhold at præsentere for dette emne.</p>
-        <a href="@Item.Href" data-enhance-nav="false">Tilbage til @Item.Title</a>
+        <a href="@Item.Href" data-enhance-nav="false">Tilbage til @NavigationService.DisplayTitle(Item)</a>
     </div>
 }
 else
 {
     <CurriculumSlideDeck Slides="_slides"
-                         ChapterTitle="@Item.Title"
+                         ChapterTitle="@NavigationService.DisplayTitle(Item)"
                          ContentSlug="@Slug"
                          ExitHref="@Item.Href"
                          SavedAnswers="_savedAnswers" />

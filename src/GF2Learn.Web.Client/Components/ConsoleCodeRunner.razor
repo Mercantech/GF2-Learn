@@ -1,21 +1,19 @@
 @if (ShowsSimulatedInputHint)
 {
     <p class="playground-stdin-hint">
-        <strong>Simuleret konsol-input:</strong> Linjer med <code>// gf2-input: …</code> i koden svarer til det du «taster» ved hvert <code>ReadLine()</code>. Rediger værdierne i koden og tryk Kør igen.
+        Ret værdierne i <code>// gf2-input: …</code> for at ændre, hvad hvert <code>ReadLine()</code> får som svar. Kør så eksemplet igen.
     </p>
 }
 
 <CodePlaygroundCore InitialCode="@Code"
                     WrapExerciseMethod="false"
-                    Title="Kør eksempel"
+                    Title="Kodeeksempel"
                     RunLabel="Kør"
                     ResetLabel="Nulstil"
-                    UseIconToolbar="true"
                     UseCurriculumHeader="true"
-                    ShowCopyButton="false"
                     RootClass="curriculum-runnable-playground"
                     EditorHostClass="playground-editor-host-compact"
-                    EmptyOutputHint="Rediger koden og tryk Kør (Ctrl+Enter)." />
+                    EmptyOutputHint="Prøv at ændre koden. Kør med Ctrl+Enter." />
 
 @code {
     [Parameter, EditorRequired] public string Code { get; set; } = "";

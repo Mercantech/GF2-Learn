@@ -1,12 +1,12 @@
-<header class="site-header site-header-landing">
+@inject NavigationManager Navigation
+
+<a class="skip-main" href="@(new Uri(Navigation.Uri).PathAndQuery + "#main")">Gå til indhold</a>
+<header class="site-header">
     <div class="site-header-inner">
         <SiteHeaderBrand />
-        <nav class="site-nav" aria-label="Main navigation">
-            <a href="/curriculum" class="site-nav-link">Curriculum</a>
-            <a href="/exercises" class="site-nav-link">Exercises</a>
-            <a href="/projects" class="site-nav-link">Projects</a>
-        </nav>
+        <TopNav />
         <div class="site-header-actions">
+            <CourseSearch />
             <ThemeToggle />
             <UserMenu />
         </div>

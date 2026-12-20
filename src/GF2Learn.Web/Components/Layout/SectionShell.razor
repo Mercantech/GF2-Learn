@@ -2,15 +2,57 @@
 @inject NavigationService NavService
 
 <div class="section-page">
-    <Sidebar Nav="@NavService.GetSectionNav(Section)" Title="@Title" Current="Current" />
+    <Sidebar Nav="_nav" Title="@Title" Current="Current" IndexHref="@IndexHref" />
     <article class="section-article">
         @ChildContent
+        @if (Section != ContentSectionType.Projects && _position >= 0)
+        {
+            <nav class="chapter-pager" aria-label="Skift kapitel">
+                @if (_position > 0)
+                {
+                    var previous = _chapters[_position - 1];
+                    <a href="@previous.Href" rel="prev" data-enhance-nav="false">
+                        <UiIcon Name="arrow-left" />
+                        <span><small>Forrige kapitel</small>@NavigationService.DisplayTitle(previous)</span>
+                    </a>
+                }
+                @if (_position + 1 < _chapters.Count)
+                {
+                    var next = _chapters[_position + 1];
+                    <a href="@next.Href" rel="next" data-enhance-nav="false">
+                        <span><small>Næste kapitel</small>@NavigationService.DisplayTitle(next)</span>
+                        <UiIcon Name="arrow-right" />
+                    </a>
+                }
+                else
+                {
+                    <a href="@IndexHref" rel="index" data-enhance-nav="false">Til oversigten <UiIcon Name="list" /></a>
+                }
+            </nav>
+        }
     </article>
 </div>
 
 @code {
     [Parameter, EditorRequired] public ContentSectionType Section { get; set; }
     [Parameter] public ContentItem? Current { get; set; }
-    [Parameter] public string Title { get; set; } = "Content";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private SectionNav _nav = new();
+    private List<ContentItem> _chapters = [];
+    private int _position;
+    private string IndexHref => Section switch
+    {
+        ContentSectionType.Curriculum => "/curriculum",
+        ContentSectionType.Exercises => "/exercises",
+        _ => "/projects"
+    };
+
+    protected override void OnParametersSet()
+    {
+        _nav = NavService.GetSectionNav(Section);
+        _chapters = _nav.Groups.SelectMany(group => group.Items).ToList();
+        _position = _chapters.FindIndex(item => item.Slug == Current?.Slug);
+    }
 }

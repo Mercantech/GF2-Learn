@@ -31,7 +31,7 @@
   }
 
   function toggleFullscreen(element) {
-    if (!element) return;
+    if (!element || !element.requestFullscreen) return;
 
     if (!global.document.fullscreenElement) {
       element.requestFullscreen().catch(function () {});
@@ -46,18 +46,33 @@
     var dots = Array.from(deck.querySelectorAll(".slide-deck-dot"));
     var overviewItems = Array.from(deck.querySelectorAll(".slide-deck-overview-item"));
     var overview = deck.querySelector(".slide-deck-overview");
+    var stage = deck.querySelector(".slide-deck-stage");
     var overviewBtn = deck.querySelector('[data-slide-action="overview"]');
+    var fullscreenBtn = deck.querySelector('[data-slide-action="fullscreen"]');
     var prevBtn = deck.querySelector('[data-slide-action="prev"]');
     var nextBtn = deck.querySelector('[data-slide-action="next"]');
     var counterCurrent = deck.querySelector(".slide-deck-counter-current");
     var currentIndex = 0;
     var overviewOpen = false;
 
+    function updateFullscreen() {
+      if (!fullscreenBtn) return;
+      fullscreenBtn.hidden = !global.document.fullscreenEnabled;
+      fullscreenBtn.setAttribute("aria-pressed", String(global.document.fullscreenElement === deck));
+    }
+
     function setOverview(open) {
+      if (overviewOpen === open) return;
       overviewOpen = open;
+      if (stage) stage.inert = open;
       deck.classList.toggle("slide-deck--overview-open", overviewOpen);
       if (overview) overview.hidden = !overviewOpen;
       if (overviewBtn) overviewBtn.setAttribute("aria-pressed", overviewOpen ? "true" : "false");
+      if (open && overviewItems[currentIndex]) {
+        overviewItems[currentIndex].focus();
+      } else if (overviewBtn) {
+        overviewBtn.focus({ preventScroll: true });
+      }
     }
 
     function updateUi() {
@@ -75,6 +90,7 @@
 
       overviewItems.forEach(function (item, index) {
         item.classList.toggle("slide-deck-overview-item--active", index === currentIndex);
+        item.setAttribute("aria-current", index === currentIndex ? "step" : "false");
       });
 
       if (prevBtn) prevBtn.disabled = currentIndex <= 0;
@@ -84,6 +100,7 @@
 
     function showSlide(index) {
       if (index < 0 || index >= slides.length) return;
+      setOverview(false);
       currentIndex = index;
       updateUi();
       enhanceSlide(slides[currentIndex]);
@@ -136,7 +153,9 @@
 
     function onKeyDown(e) {
       if (!deck.isConnected) return;
-      if (isEditableTarget(e.target)) return;
+      if (isEditableTarget(e.target) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === " " && e.target.closest("button, a, summary")) return;
+      if (overviewOpen && !["g", "G", "Escape", "f", "F"].includes(e.key)) return;
 
       switch (e.key) {
         case "ArrowRight":
@@ -188,7 +207,9 @@
 
     deck.addEventListener("click", onClick);
     global.document.addEventListener("keydown", onKeyDown);
+    global.document.addEventListener("fullscreenchange", updateFullscreen);
 
+    updateFullscreen();
     updateUi();
     enhanceSlide(slides[0]);
 
@@ -196,6 +217,7 @@
       dispose: function () {
         deck.removeEventListener("click", onClick);
         global.document.removeEventListener("keydown", onKeyDown);
+        global.document.removeEventListener("fullscreenchange", updateFullscreen);
       }
     };
   }
@@ -208,6 +230,10 @@
 
   function initAll(root) {
     root = root || global.document;
+    if (activeDeck && !global.document.querySelector("[data-slide-deck][data-slide-deck-ready]")) {
+      activeDeck.dispose();
+      activeDeck = null;
+    }
     root.querySelectorAll("[data-slide-deck]").forEach(initDeck);
   }
 

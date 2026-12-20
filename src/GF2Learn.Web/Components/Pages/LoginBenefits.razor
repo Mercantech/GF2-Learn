@@ -5,41 +5,41 @@
 <PageTitle>Hvorfor logge ind? — GF2 Learn</PageTitle>
 
 <div class="login-benefits-page">
-    <SectionHero Title="Hvorfor logge ind?" Eyebrow="Dit arbejde" Lead="Du kan læse pensum og prøve opgaver uden login. Log ind, når du vil gemme dit arbejde og følge din fremgang." />
+    <SectionHero Title="Hvorfor logge ind?" Lead="Pensum, opgaver og projekter er åbne for alle. Med en konto kan du fortsætte på en anden enhed." />
 
-    <div class="login-benefits-grid">
-        <section>
-            <h2>Gem dine løsninger</h2>
-            <p>Gem din kode i opgaverne, og hent den frem igen, når du vender tilbage. Brug <strong>Gem løsning</strong> i editoren, når du vil gemme dine ændringer.</p>
-        </section>
-        <section>
-            <h2>Behold dine quizsvar</h2>
-            <p>Dine svar i kapitlernes quizzer bliver gemt på din konto, så du kan vende tilbage og se, hvad du allerede har besvaret.</p>
-        </section>
-        <section>
-            <h2>Følg din fremgang</h2>
-            <p>Se markeringer for gennemførte quizzer og løste opgaver i oversigterne. Dine gemte løsninger og svar følger med, når du logger ind på en anden enhed.</p>
-        </section>
-        <section>
-            <h2>Bliv en del af dit hold</h2>
-            <p>Brug <strong>Tilmeld hold</strong> efter login, når din underviser har givet dig en holdkode. Så kan underviseren følge din fremgang og hjælpe dig videre.</p>
-        </section>
-    </div>
-
-    <section class="login-benefits-next">
-        <h2>Fortsæt, når det passer dig</h2>
-        <p>@(AuthStatus.IsLocal ? "Log ind med en lokal konto, eller opret en konto, hvis det er første gang." : "Du logger ind via Mercantec Auth.") Du kan også fortsætte med pensum og opgaver som gæst.</p>
-        <div class="login-benefits-actions">
-            <AuthorizeView>
-                <NotAuthorized>
-                    @if (AuthStatus.IsConfigured)
-                    {
-                        <a href="@AppAuthentication.LoginUrl("/curriculum")" class="btn btn-primary" data-enhance-nav="false">Log ind</a>
-                    }
-                </NotAuthorized>
-            </AuthorizeView>
-            <a href="/curriculum" class="btn btn-secondary">Gå til pensum</a>
-            <a href="/exercises" class="btn btn-secondary">Gå til opgaver</a>
+    <dl class="login-benefits-list">
+        <div>
+            <dt><UiIcon Name="code-xml" /> Gem dine løsninger</dt>
+            <dd>Vælg <strong>Gem løsning</strong> i editoren. Næste gang du åbner opgaven, kan du fortsætte med din egen kode.</dd>
         </div>
-    </section>
+        <div>
+            <dt><UiIcon Name="list-checks" /> Behold dine quizsvar</dt>
+            <dd>Dine svar bliver gemt på din konto, så du kan se, hvilke spørgsmål du allerede har besvaret.</dd>
+        </div>
+        <div>
+            <dt><UiIcon Name="chart-no-axes-column" /> Følg din fremgang</dt>
+            <dd>Se, hvilke quizzer og opgaver du har gennemført, direkte i oversigterne.</dd>
+        </div>
+        <div>
+            <dt><UiIcon Name="users" /> Tilmeld dig et hold</dt>
+            <dd>Brug holdkoden fra din underviser under <strong>Tilmeld hold</strong>. Underviseren kan følge din aktivitet og se, hvilke opgaver du har løst.</dd>
+        </div>
+    </dl>
+
+    <div class="login-benefits-next">
+        <AuthorizeView>
+            <NotAuthorized>
+                @if (AuthStatus.IsConfigured)
+                {
+                    <p>@(AuthStatus.IsLocal ? "Log ind med en lokal konto, eller opret en konto første gang." : "Du logger ind via Mercantec Auth.")</p>
+                    <a href="@AppAuthentication.LoginUrl("/curriculum")" class="btn btn-primary" data-enhance-nav="false"><UiIcon Name="log-in" /> Log ind</a>
+                }
+            </NotAuthorized>
+            <Authorized>
+                <a href="/join" class="btn btn-primary"><UiIcon Name="users" /> Tilmeld hold</a>
+            </Authorized>
+        </AuthorizeView>
+        <a href="/curriculum" class="btn btn-secondary">Gå til pensum</a>
+        <a href="/exercises" class="btn btn-secondary">Gå til opgaver</a>
+    </div>
 </div>

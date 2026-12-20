@@ -1,0 +1,30 @@
+@{
+    var (icon, summary) = Item.Slug switch
+    {
+        "projekt-1-hjemmespil" => ("gamepad-2", "Byg små spil til konsollen, fra Gæt et tal til tre på stribe."),
+        "projekt-huskeliste" => ("list-checks", "Tilføj, filtrér og afslut opgaver i din egen huskeliste."),
+        "projekt-jobsoegning" => ("briefcase-business", "Hold styr på stillinger, frister og svar fra virksomheder."),
+        "projekt-2-binaer" => ("binary", "Omsæt IP-adresser mellem binære tal og decimaltal."),
+        "projekt-bibliotek" => ("library", "Brug klasser til at holde styr på bøger, lån og afleveringer."),
+        "projekt-log-parser" => ("file-search", "Læs logfiler og tæl fejl, advarsler og andre hændelser."),
+        "projekt-3-enterprise" => ("network", "Hent brugere og grupper fra Active Directory via LDAP."),
+        _ => ("folder", Item.Kompetencemaal.FirstOrDefault())
+    };
+}
+<a href="@Item.Href" class="project-card"
+   data-category="@Item.Difficulty" data-terms="@($"{Item.Title} {summary} {string.Join(' ', Item.RelatedPensum)}")">
+    <span class="project-card-head">
+        <UiIcon Name="@icon" />
+        @if (Item.Timer > 0)
+        {
+            <span class="index-meta"><UiIcon Name="clock" /> @Item.Timer @(Item.Timer == 1 ? "time" : "timer")</span>
+        }
+    </span>
+    <h3>@Item.Title</h3>
+    <p>@summary</p>
+    <span class="project-arrow">Se projekt <UiIcon Name="arrow-right" /></span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public ContentItem Item { get; set; } = default!;
+}

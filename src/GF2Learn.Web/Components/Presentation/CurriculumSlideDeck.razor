@@ -9,8 +9,8 @@
      data-slide-count="@Slides.Count">
     <header class="slide-deck-toolbar">
         <div class="slide-deck-toolbar-start">
-            <a href="@ExitHref" class="slide-deck-exit" title="Afslut præsentation (Esc)">
-                <span aria-hidden="true">✕</span>
+            <a href="@ExitHref" class="slide-deck-exit" title="Afslut præsentation" aria-label="Afslut præsentation">
+                <UiIcon Name="x" />
                 <span class="slide-deck-exit-label">Afslut</span>
             </a>
             <span class="slide-deck-chapter">@ChapterTitle</span>
@@ -20,45 +20,34 @@
             <button type="button"
                     class="slide-deck-btn"
                     data-slide-action="overview"
+                    aria-label="Overblik"
+                    aria-controls="slide-overview"
                     title="Overblik (G)"
                     aria-pressed="false">
-                Overblik
+                <UiIcon Name="layout-grid" />
+                <span>Overblik</span>
             </button>
             <button type="button"
                     class="slide-deck-btn"
                     data-slide-action="fullscreen"
+                    aria-label="Fuldskærm"
+                    aria-pressed="false"
                     title="Fuldskærm (F)">
-                Fuldskærm
+                <UiIcon Name="maximize" />
+                <span>Fuldskærm</span>
             </button>
         </div>
     </header>
 
     <div class="slide-deck-stage">
-        <button type="button"
-                class="slide-deck-nav slide-deck-nav--prev"
-                data-slide-action="prev"
-                title="Forrige (←)"
-                disabled
-                aria-label="Forrige slide">
-            ‹
-        </button>
-
         <div class="slide-deck-slides">
-            @if (VcBranding.Value.Enabled)
-            {
-                <div class="slide-deck-frame-branding">
-                    <div class="slide-deck-frame-branding-inner">
-                        <SlideVcLogo />
-                    </div>
-                </div>
-            }
-
             @for (var i = 0; i < Slides.Count; i++)
             {
                 var slide = Slides[i];
                 var isActive = i == 0;
                 <article class="slide-deck-slide slide-deck-slide-panel @(isActive ? "slide-deck-slide-panel--active" : null) @(slide.IsCompact ? "slide-deck-slide--compact" : null) slide-deck-slide--@slide.Kind.ToString().ToLowerInvariant()"
                          data-slide-index="@i"
+                         aria-label="@($"Slide {i + 1} af {Slides.Count}")"
                          hidden="@(!isActive)"
                          @key="i">
                     @if (!string.IsNullOrWhiteSpace(slide.Title) && slide.Kind != CurriculumSlideKind.Title)
@@ -72,25 +61,21 @@
                         </header>
                     }
 
-                    <div class="slide-deck-slide-body">
+                    <div class="slide-deck-slide-body" tabindex="0">
                         <CurriculumSlideView Slide="slide" />
                     </div>
                 </article>
             }
         </div>
 
-        <button type="button"
-                class="slide-deck-nav slide-deck-nav--next"
-                data-slide-action="next"
-                title="Næste (→)"
-                disabled="@(Slides.Count <= 1)"
-                aria-label="Næste slide">
-            ›
-        </button>
     </div>
 
     <footer class="slide-deck-footer">
-        <div class="slide-deck-progress">
+        @if (VcBranding.Value.Enabled)
+        {
+            <SlideVcLogo />
+        }
+        <div class="slide-deck-progress" role="group" aria-label="Vælg slide">
             @for (var i = 0; i < Slides.Count; i++)
             {
                 var index = i;
@@ -103,14 +88,24 @@
                 </button>
             }
         </div>
-        <p class="slide-deck-counter">
-            <span class="slide-deck-counter-current">1</span>
-            <span class="slide-deck-counter-sep">/</span>
-            <span class="slide-deck-counter-total">@Slides.Count</span>
-        </p>
+        <div class="slide-deck-controls">
+            <button type="button" class="slide-deck-nav slide-deck-nav--prev" data-slide-action="prev"
+                    title="Forrige (←)" disabled aria-label="Forrige slide">
+                <UiIcon Name="chevron-left" />
+            </button>
+            <p class="slide-deck-counter" aria-live="polite" aria-atomic="true">
+                <span class="slide-deck-counter-current">1</span>
+                <span class="slide-deck-counter-sep">af</span>
+                <span class="slide-deck-counter-total">@Slides.Count</span>
+            </p>
+            <button type="button" class="slide-deck-nav slide-deck-nav--next" data-slide-action="next"
+                    title="Næste (→)" disabled="@(Slides.Count <= 1)" aria-label="Næste slide">
+                <UiIcon Name="chevron-right" />
+            </button>
+        </div>
     </footer>
 
-    <aside class="slide-deck-overview" aria-label="Slide-overblik" hidden>
+    <aside class="slide-deck-overview" id="slide-overview" aria-label="Slide-overblik" hidden>
         <div class="slide-deck-overview-grid">
             @for (var i = 0; i < Slides.Count; i++)
             {

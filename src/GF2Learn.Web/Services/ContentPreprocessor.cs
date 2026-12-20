@@ -5,7 +5,7 @@ using Markdig;
 
 namespace GF2Learn.Web.Services;
 
-public sealed partial class ContentPreprocessor
+public sealed partial class ContentPreprocessor(ContentService content)
 {
     private static readonly MarkdownPipeline InlinePipeline = new MarkdownPipelineBuilder()
         .UseAdvancedExtensions()
@@ -51,7 +51,7 @@ public sealed partial class ContentPreprocessor
         var level = ParseArg(args, "level") ?? "begynder";
         return $"""
             <div class="exercise-card" data-level="{WebUtility.HtmlEncode(level)}">
-            <p class="exercise-label">Opgave · {WebUtility.HtmlEncode(level)}</p>
+            <p class="exercise-label">Opgave på {WebUtility.HtmlEncode(level)}niveau</p>
             {RenderInlineMarkdown(body)}
             </div>
 
@@ -120,7 +120,7 @@ public sealed partial class ContentPreprocessor
         return $"""
             <section class="exercise-part"{slugAttr} data-part-index="{partIndex}">
             <div class="exercise-card" data-level="{WebUtility.HtmlEncode(level)}">
-            <p class="exercise-label">Opgave · {WebUtility.HtmlEncode(level)} <span class="exercise-part-badge">del {partNum}</span></p>
+            <p class="exercise-label">Opgave på {WebUtility.HtmlEncode(level)}niveau <span class="exercise-part-badge">del {partNum}</span></p>
             {RenderInlineMarkdown(body)}
             </div>
             <div class="exercise-save-panel">
@@ -158,14 +158,18 @@ public sealed partial class ContentPreprocessor
     internal static string BuildSolution(string body)
         => $"<details class=\"solution\"><summary>Vis løsningsforslag</summary><div class=\"solution-body\">{RenderInlineMarkdown(body)}</div></details>\n\n";
 
-    private static string BuildRelatedPensum(string body)
+    private string BuildRelatedPensum(string body)
     {
         var links = body.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(l => l.TrimStart('-', ' ').Trim())
             .Where(l => !string.IsNullOrWhiteSpace(l));
-        var sb = new StringBuilder("<div class=\"related-pensum\"><p class=\"related-label\">Related curriculum</p><ul>");
+        var sb = new StringBuilder("<div class=\"related-pensum\"><p class=\"related-label\">Relateret pensum</p><ul>");
         foreach (var slug in links)
-            sb.Append($"<li><a href=\"/curriculum/{WebUtility.HtmlEncode(slug)}\" data-enhance-nav=\"false\">{WebUtility.HtmlEncode(slug)}</a></li>");
+        {
+            var chapter = content.GetCurriculum(slug);
+            var title = chapter is null ? slug.Replace('-', ' ') : NavigationService.DisplayTitle(chapter);
+            sb.Append($"<li><a href=\"/curriculum/{WebUtility.HtmlEncode(slug)}\" data-enhance-nav=\"false\">{WebUtility.HtmlEncode(title)}</a></li>");
+        }
         sb.Append("</ul></div>\n\n");
         return sb.ToString();
     }

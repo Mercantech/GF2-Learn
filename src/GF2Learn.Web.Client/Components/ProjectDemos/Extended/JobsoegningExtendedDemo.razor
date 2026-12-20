@@ -2,20 +2,19 @@
 
 <div class="project-demo-card job-tracker-demo job-tracker-demo-extended">
     <header class="jt-hero jt-hero-extended">
-        <div class="jt-hero-icon" aria-hidden="true">📊</div>
+        <div class="jt-hero-icon" aria-hidden="true"><UiIcon Name="chart-column" /></div>
         <div>
-            <p class="jt-hero-eyebrow">Reference · Udvidet</p>
-            <h3 class="jt-hero-title">Jobsøgning-dashboard</h3>
-            <p class="jt-hero-lead">Søg, filtrér og opdater status — som en lille HR-/jobsøger-app.</p>
+            <h3 class="jt-hero-title">Dine ansøgninger</h3>
+            <p class="jt-hero-lead">Find en stilling og opdatér ansøgningens status.</p>
         </div>
     </header>
 
     <div class="jt-toolbar">
         <div class="jt-search-wrap">
-            <span class="jt-search-icon" aria-hidden="true">⌕</span>
-            <input class="jt-input jt-search" @bind="_search" @bind:event="oninput" placeholder="Søg firma eller stilling…" />
+            <span class="jt-search-icon" aria-hidden="true"><UiIcon Name="search" /></span>
+            <input class="jt-input jt-search" aria-label="Søg firma eller stilling" @bind="_search" @bind:event="oninput" placeholder="Søg firma eller stilling…" />
         </div>
-        <select class="jt-input jt-filter" @bind="_statusFilter">
+        <select class="jt-input jt-filter" aria-label="Filtrér efter status" @bind="_statusFilter">
             <option value="">Alle statusser</option>
             <option>Ansøgt</option>
             <option>Afventer</option>
@@ -31,9 +30,9 @@
     </div>
 
     <div class="jt-form-card jt-form-card-inline">
-        <input class="jt-input" @bind="_company" placeholder="Firma" />
-        <input class="jt-input" @bind="_title" placeholder="Stilling" />
-        <select class="jt-input" @bind="_status">
+        <input class="jt-input" aria-label="Firma" @bind="_company" placeholder="Firma" />
+        <input class="jt-input" aria-label="Stilling" @bind="_title" placeholder="Stilling" />
+        <select class="jt-input" aria-label="Ny status" @bind="_status">
             <option>Ansøgt</option>
             <option>Afventer</option>
             <option>Afvist</option>
@@ -65,15 +64,15 @@
                             <td><strong>@job.Company</strong></td>
                             <td>@job.Title</td>
                             <td>
-                                <select class="jt-status-select @JobStatusStyles.CssClass(job.Status)" @bind="job.Status">
+                                <select class="jt-status-select @JobStatusStyles.CssClass(job.Status)" aria-label="Opdatér status" @bind="job.Status">
                                     <option>Ansøgt</option>
                                     <option>Afventer</option>
                                     <option>Afvist</option>
                                 </select>
                             </td>
-                            <td class="jt-muted">@job.Applied.ToString("d. MMM") · @job.DaysSinceApplied d.</td>
+                            <td class="jt-muted">@job.Applied.ToString("d. MMM") (@job.DaysSinceApplied d.)</td>
                             <td>
-                                <button type="button" class="btn btn-ghost btn-sm" title="Fjern" @onclick="() => Remove(job)">×</button>
+                                <button type="button" class="btn btn-ghost btn-sm" title="Fjern" aria-label="@($"Fjern {job.Title} hos {job.Company}")" @onclick="() => Remove(job)"><UiIcon Name="x" /></button>
                             </td>
                         </tr>
                     }

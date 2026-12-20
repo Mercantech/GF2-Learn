@@ -10,16 +10,13 @@
 
 <div class="admin-workspace">
     <header class="admin-page-header">
-        <div>
-            <p class="admin-eyebrow">Underviser-dashboard</p>
-            <h1>Elevoversigt</h1>
-            <p>Følg aktivitet og gennemførte opgaver på tværs af elever og hold.</p>
-        </div>
+        <h1>Elevoversigt</h1>
         @if (_dashboard is not null)
         {
-            <span class="admin-updated" title="@FormatDate(_dashboard.GeneratedAt)">
-                Opdateret @FormatRelative(_dashboard.GeneratedAt)
-            </span>
+            <button type="button" class="btn btn-ghost admin-updated" title="Opdatér elevdata" @onclick="LoadAsync" disabled="@_loading">
+                <UiIcon Name="refresh-cw" />
+                <span aria-live="polite">@(_loading ? "Henter elevdata…" : $"Opdateret kl. {_dashboard.GeneratedAt.ToLocalTime():HH:mm}")</span>
+            </button>
         }
     </header>
 
@@ -27,12 +24,13 @@
         <label class="admin-field admin-search-field">
             <span>Søg efter elev</span>
             <input type="search"
-                   placeholder="Kaldenavn eller elev-ID"
+                   placeholder="Navn, kaldenavn eller ID"
                    autocomplete="off"
                    @bind="_search"
+                   @bind:event="oninput"
                    disabled="@_loading" />
         </label>
-        <button type="submit" class="btn btn-secondary" disabled="@_loading">Søg</button>
+        <button type="submit" class="btn btn-primary" disabled="@_loading"><UiIcon Name="search" /> Søg</button>
 
         <label class="admin-field">
             <span>Hold</span>
@@ -55,13 +53,13 @@
             <span>Status</span>
             <select value="@_status" @onchange="ChangeStatusAsync" disabled="@_loading" aria-label="Filtrer efter status">
                 <option value="all">Alle elever</option>
-                <option value="inactive">Kræver opmærksomhed</option>
+                <option value="inactive">Inaktive</option>
                 <option value="active">Aktive</option>
             </select>
         </label>
 
         <label class="admin-field">
-            <span>Periode</span>
+            <span>Aktivitet</span>
             <select value="@_periodDays" @onchange="ChangePeriodAsync" disabled="@_loading" aria-label="Vælg periode">
                 <option value="7">Seneste 7 dage</option>
                 <option value="30">Seneste 30 dage</option>
@@ -90,44 +88,46 @@
             Henter elevdata…
         </div>
     }
-    else if (_dashboard is not null)
+    else if (_dashboard is not null && _error is null)
     {
-        <section class="admin-kpi-grid" aria-label="Nøgletal">
+        <section class="admin-kpi-grid" aria-label="Nøgletal" aria-busy="@_loading">
             <article class="admin-kpi-card">
-                <span class="admin-kpi-label">Elever i visningen</span>
+                <span class="admin-kpi-label">Elever</span>
                 <strong>@_dashboard.TotalStudents</strong>
                 <small>@FilterDescription</small>
             </article>
-            <article class="admin-kpi-card admin-kpi-success">
+            <article class="admin-kpi-card">
                 <span class="admin-kpi-label">Aktive elever</span>
                 <strong>@_dashboard.ActiveStudents</strong>
-                <small>Aktiv inden for 7 dage</small>
+                <small>Seneste 7 dage</small>
             </article>
-            <article class="admin-kpi-card admin-kpi-warning">
-                <span class="admin-kpi-label">Kræver opmærksomhed</span>
+            <article class="admin-kpi-card @(_dashboard.InactiveStudents > 0 ? "admin-kpi-warning" : null)">
+                <span class="admin-kpi-label">Inaktive elever</span>
                 <strong>@_dashboard.InactiveStudents</strong>
-                <small>Ingen aktivitet i mindst 7 dage</small>
+                <small>Uden aktivitet i 7 dage</small>
             </article>
             <article class="admin-kpi-card">
-                <span class="admin-kpi-label">Samlet aktiv tid</span>
+                <span class="admin-kpi-label">Estimeret aktiv tid</span>
                 <strong>@FormatDuration(_dashboard.ActiveSeconds)</strong>
-                <small>I den valgte periode</small>
+                <small>@PeriodLabel</small>
             </article>
             <article class="admin-kpi-card">
-                <span class="admin-kpi-label">Gennemførte opgavedele</span>
+                <span class="admin-kpi-label">Løste opgavedele</span>
                 <strong>@_dashboard.CompletedParts</strong>
-                <small>Godkendte dele pr. elev</small>
+                <small>Samlet siden start</small>
             </article>
         </section>
 
-        <section class="admin-signal-grid" aria-label="Aktivitetssignaler">
+        @if (_dashboard.Students.Count > 0)
+        {
+        <section class="admin-signal-grid" aria-label="Aktivitet og opfølgning" aria-busy="@_loading">
             <article class="admin-panel">
                 <div class="admin-panel-heading">
-                    <div>
-                        <p class="admin-eyebrow">Opfølgning</p>
-                        <h2>Kræver opmærksomhed</h2>
-                    </div>
-                    <span class="admin-count-badge admin-count-warning">@_dashboard.InactiveStudents</span>
+                    <h2>Kræver opmærksomhed</h2>
+                    @if (_dashboard.InactiveStudents > 0 && _status == "all")
+                    {
+                        <button type="button" class="btn btn-sm btn-secondary" @onclick="ShowInactiveAsync" disabled="@_loading">Vis inaktive</button>
+                    }
                 </div>
                 @if (!_dashboard.Students.Any(student => student.IsInactive))
                 {
@@ -144,7 +144,7 @@
                                     <a href="/admin/students/@student.UserId">@student.StudentLabel</a>
                                     @if (!string.IsNullOrWhiteSpace(student.Nickname))
                                     {
-                                        <small>Internt kaldenavn: @student.Nickname</small>
+                                        <small>Kaldenavn: @student.Nickname</small>
                                     }
                                     <small>@LastActivityText(student.LastActivityAt)</small>
                                 </span>
@@ -156,10 +156,7 @@
 
             <article class="admin-panel">
                 <div class="admin-panel-heading">
-                    <div>
-                        <p class="admin-eyebrow">Engagement</p>
-                        <h2>Mest aktive</h2>
-                    </div>
+                    <h2>Mest aktive</h2>
                 </div>
                 @if (!_dashboard.Students.Any(student => student.ActiveSeconds > 0))
                 {
@@ -174,15 +171,15 @@
                             .Take(5))
                         {
                             <li>
-                                <span class="admin-avatar" aria-hidden="true">@Initial(student.StudentLabel)</span>
                                 <span>
                                     <a href="/admin/students/@student.UserId">@student.StudentLabel</a>
                                     @if (!string.IsNullOrWhiteSpace(student.Nickname))
                                     {
-                                        <small>Internt kaldenavn: @student.Nickname</small>
+                                        <small>Kaldenavn: @student.Nickname</small>
                                     }
-                                    <small>@FormatDuration(student.ActiveSeconds) aktiv tid</small>
                                 </span>
+                                <span class="admin-content-metrics">@FormatDuration(student.ActiveSeconds)</span>
+                                <progress value="@student.ActiveSeconds" max="@_dashboard.ActiveSeconds" aria-label="Andel af samlet aktiv tid for @student.StudentLabel"></progress>
                             </li>
                         }
                     </ol>
@@ -191,10 +188,7 @@
 
             <article class="admin-panel admin-popular-panel">
                 <div class="admin-panel-heading">
-                    <div>
-                        <p class="admin-eyebrow">Indhold</p>
-                        <h2>Mest brugte sider</h2>
-                    </div>
+                    <h2>Mest brugte sider</h2>
                 </div>
                 @if (_dashboard.PopularContent.Count == 0)
                 {
@@ -212,7 +206,7 @@
                                 </span>
                                 <span class="admin-content-metrics">
                                     <strong>@FormatDuration(content.ActiveSeconds)</strong>
-                                    <small>@content.ActiveStudents elever · @content.VisitCount besøg</small>
+                                    <small>@content.ActiveStudents elev@(content.ActiveStudents == 1 ? "" : "er"), @content.VisitCount besøg</small>
                                 </span>
                             </li>
                         }
@@ -220,23 +214,30 @@
                 }
             </article>
         </section>
+        }
 
         <section class="admin-table-section" aria-labelledby="student-table-title" aria-busy="@_loading">
             <div class="admin-table-heading">
-                <div>
-                    <p class="admin-eyebrow">Detaljeret visning</p>
-                    <h2 id="student-table-title">Elever</h2>
-                </div>
-                <span>@_dashboard.Students.Count resultat@(_dashboard.Students.Count == 1 ? "" : "er")</span>
+                <h2 id="student-table-title">Elever</h2>
+                <span role="status">@_dashboard.Students.Count resultat@(_dashboard.Students.Count == 1 ? "" : "er")</span>
             </div>
 
             @if (_dashboard.Students.Count == 0)
             {
                 <div class="admin-empty-state">
-                    <span aria-hidden="true">🔎</span>
-                    <h3>Ingen elever matcher filtrene</h3>
-                    <p>Prøv en anden søgning, et andet hold eller nulstil filtrene.</p>
-                    <button type="button" class="btn btn-secondary" @onclick="ResetFiltersAsync">Nulstil filtre</button>
+                    @if (HasFilters)
+                    {
+                        <UiIcon Name="search" />
+                        <h3>Ingen elever matcher filtrene</h3>
+                        <p>Prøv en anden søgning, eller vælg et andet hold.</p>
+                        <button type="button" class="btn btn-secondary" @onclick="ResetFiltersAsync">Nulstil filtre</button>
+                    }
+                    else
+                    {
+                        <UiIcon Name="users" />
+                        <h3>Ingen elever endnu</h3>
+                        <p>Eleverne vises her, når de er logget ind første gang.</p>
+                    }
                 </div>
             }
             else
@@ -254,7 +255,7 @@
                                 <th scope="col">Hold</th>
                                 <th scope="col" aria-sort="@AriaSort("status")">
                                     <button type="button" class="admin-sort-button" @onclick="SortStudentsByStatus">
-                                        Status / senest aktiv <span aria-hidden="true">@SortIcon("status")</span>
+                                        Status <span aria-hidden="true">@SortIcon("status")</span>
                                     </button>
                                 </th>
                                 <th scope="col" aria-sort="@AriaSort("activity")">
@@ -264,7 +265,7 @@
                                 </th>
                                 <th scope="col" aria-sort="@AriaSort("completed")">
                                     <button type="button" class="admin-sort-button" @onclick="SortStudentsByCompleted">
-                                        Opgaver <span aria-hidden="true">@SortIcon("completed")</span>
+                                        Opgavedele <span aria-hidden="true">@SortIcon("completed")</span>
                                     </button>
                                 </th>
                                 <th scope="col" aria-sort="@AriaSort("progress")">
@@ -278,8 +279,8 @@
                         <tbody>
                             @foreach (var student in SortedStudents)
                             {
-                                <tr class="@(student.IsInactive ? "admin-row-attention" : null)">
-                                    <td>
+                                <tr @key="student.UserId" class="@(student.IsInactive ? "admin-row-attention" : null)">
+                                    <td data-label="Elev">
                                         <div class="admin-student-cell">
                                             <span class="admin-avatar @(student.IsInactive ? "admin-avatar-warning" : null)" aria-hidden="true">
                                                 @Initial(student.StudentLabel)
@@ -289,10 +290,11 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td class="admin-nickname-cell">
+                                    <td class="admin-nickname-cell" data-label="Kaldenavn">
                                         <div class="admin-inline-edit">
-                                            <input value="@NicknameDraft(student.UserId)"
-                                                   @oninput="eventArgs => UpdateNicknameDraft(student.UserId, eventArgs.Value?.ToString())"
+                                            <input @bind:get="_nicknameDrafts.GetValueOrDefault(student.UserId, student.Nickname ?? string.Empty)"
+                                                   @bind:set="value => UpdateNicknameDraft(student.UserId, value)"
+                                                   @bind:event="oninput"
                                                    maxlength="200"
                                                    placeholder="Tilføj kaldenavn"
                                                    aria-label="Internt kaldenavn for @student.StudentLabel"
@@ -300,7 +302,7 @@
                                             <button type="button"
                                                     class="btn btn-sm btn-secondary"
                                                     @onclick="() => SaveNicknameAsync(student.UserId)"
-                                                    disabled="@_nicknameSaving.Contains(student.UserId)">
+                                                    disabled="@(_nicknameSaving.Contains(student.UserId) || !_nicknameDrafts.ContainsKey(student.UserId))">
                                                 @(_nicknameSaving.Contains(student.UserId) ? "Gemmer…" : "Gem")
                                             </button>
                                         </div>
@@ -310,7 +312,7 @@
                                                    role="status">@nicknameMessage</small>
                                         }
                                     </td>
-                                    <td>
+                                    <td data-label="Hold">
                                         @if (student.Groups.Count == 0)
                                         {
                                             <span class="admin-muted">Intet hold</span>
@@ -325,22 +327,16 @@
                                             </div>
                                         }
                                     </td>
-                                    <td>
+                                    <td data-label="Status">
                                         <span class="admin-status @(student.IsInactive ? "admin-status-warning" : "admin-status-success")">
-                                            <span aria-hidden="true"></span>
-                                            @(student.IsInactive ? "Kræver opmærksomhed" : "Aktiv")
+                                            @(student.IsInactive ? "Inaktiv" : "Aktiv")
                                         </span>
                                         <small class="admin-status-detail">@LastActivityText(student.LastActivityAt)</small>
                                     </td>
-                                    <td class="admin-number-cell">@FormatDuration(student.ActiveSeconds)</td>
-                                    <td class="admin-number-cell">@student.CompletedParts / @student.TotalParts</td>
-                                    <td>
-                                        <div class="admin-progress-cell">
-                                            <progress value="@student.CompletedParts" max="@(Math.Max(student.TotalParts, 1))">
-                                                @Progress(student.CompletedParts, student.TotalParts)%
-                                            </progress>
-                                            <span>@Progress(student.CompletedParts, student.TotalParts)%</span>
-                                        </div>
+                                    <td data-label="Aktiv tid" class="admin-number-cell">@FormatDuration(student.ActiveSeconds)</td>
+                                    <td data-label="Opgavedele" class="admin-number-cell">@student.CompletedParts / @student.TotalParts</td>
+                                    <td data-label="Progression">
+                                        <AdminProgress Completed="@student.CompletedParts" Total="@student.TotalParts" Label="@student.StudentLabel" />
                                     </td>
                                     <td class="admin-actions-cell">
                                         <a href="/admin/students/@student.UserId" class="btn btn-sm btn-ghost" aria-label="Se detaljer for @student.StudentLabel">
@@ -379,8 +375,10 @@
                                || _periodDays != 7;
 
     private string FilterDescription => _groupId is null
-        ? "På tværs af alle hold"
+        ? "Alle hold"
         : _dashboard?.Groups.FirstOrDefault(group => group.Id == _groupId)?.Name ?? "Valgt hold";
+
+    private string PeriodLabel => _periodDays == 0 ? "Hele perioden" : $"Seneste {_periodDays} dage";
 
     private IEnumerable<AdminStudentRowDto> SortedStudents
     {
@@ -429,8 +427,6 @@
                 _periodDays,
                 _status);
             _dashboard = await DashboardService.GetDashboardAsync(query, _disposeCts.Token);
-            foreach (var student in _dashboard.Students)
-                _nicknameDrafts[student.UserId] = student.Nickname ?? string.Empty;
         }
         catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
         {
@@ -446,6 +442,12 @@
     }
 
     private Task ApplySearchAsync() => LoadAsync();
+
+    private Task ShowInactiveAsync()
+    {
+        _status = "inactive";
+        return LoadAsync();
+    }
 
     private async Task ChangeGroupAsync(ChangeEventArgs eventArgs)
     {
@@ -507,9 +509,6 @@
     private static double ProgressValue(AdminStudentRowDto student) =>
         student.TotalParts <= 0 ? 0 : student.CompletedParts / (double)student.TotalParts;
 
-    private string NicknameDraft(Guid userId) =>
-        _nicknameDrafts.GetValueOrDefault(userId, string.Empty);
-
     private void UpdateNicknameDraft(Guid userId, string? value)
     {
         _nicknameDrafts[userId] = value ?? string.Empty;
@@ -519,21 +518,21 @@
 
     private async Task SaveNicknameAsync(Guid userId)
     {
-        if (!_nicknameSaving.Add(userId))
+        if (!_nicknameDrafts.TryGetValue(userId, out var draft) || !_nicknameSaving.Add(userId))
             return;
 
         _nicknameMessages.Remove(userId);
         _nicknameErrors.Remove(userId);
         try
         {
-            var cleanedNickname = _nicknameDrafts.GetValueOrDefault(userId)?.Trim();
+            string? cleanedNickname = draft.Trim();
             if (string.IsNullOrWhiteSpace(cleanedNickname))
                 cleanedNickname = null;
             await DashboardService.SetNicknameAsync(
                 userId,
                 cleanedNickname,
                 _disposeCts.Token);
-            _nicknameDrafts[userId] = cleanedNickname ?? string.Empty;
+            _nicknameDrafts.Remove(userId);
             if (_dashboard is not null)
             {
                 _dashboard = _dashboard with
@@ -569,9 +568,6 @@
     private static string Initial(string value) =>
         string.IsNullOrWhiteSpace(value) ? "?" : char.ToUpperInvariant(value.Trim()[0]).ToString();
 
-    private static int Progress(int completed, int total) =>
-        total <= 0 ? 0 : (int)Math.Round(completed * 100d / total);
-
     private static string FormatDuration(int seconds)
     {
         if (seconds <= 0)
@@ -581,7 +577,7 @@
         if (duration.TotalHours >= 1)
             return $"{(int)duration.TotalHours} t {duration.Minutes} min";
 
-        return $"{Math.Max(1, (int)Math.Round(duration.TotalMinutes))} min";
+        return seconds < 60 ? $"{seconds} sek." : $"{(int)duration.TotalMinutes} min";
     }
 
     private static string LastActivityText(DateTimeOffset? value) =>
@@ -602,9 +598,6 @@
             return $"for {(int)elapsed.TotalDays} dage siden";
         return value.ToLocalTime().ToString("dd.MM.yyyy");
     }
-
-    private static string FormatDate(DateTimeOffset value) =>
-        value.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
 
     private static string FriendlyError(Exception exception) =>
         exception is InvalidOperationException && !string.IsNullOrWhiteSpace(exception.Message)

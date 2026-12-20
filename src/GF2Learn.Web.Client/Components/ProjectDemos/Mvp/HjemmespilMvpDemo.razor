@@ -2,7 +2,7 @@
 <ProjectDemoShell>
     <div class="project-demo-game project-demo-game--guess">
         <div class="project-demo-game-header">
-            <span class="project-demo-game-icon" aria-hidden="true">🎯</span>
+            <span class="project-demo-game-icon" aria-hidden="true"><UiIcon Name="target" /></span>
             <div>
                 <h3 class="project-demo-title">Gæt et tal</h3>
                 <p class="project-demo-hint">Grundversion — ét spil med feedback og gætte-historik.</p>
@@ -11,13 +11,13 @@
 
         @if (_won)
         {
-            <div class="project-demo-banner project-demo-banner--success">
+            <div role="status" class="project-demo-banner project-demo-banner--success">
                 Korrekt! Du ramte <strong>@_secret</strong> på @_attempts. forsøg.
             </div>
         }
         else if (_lastHint is not null)
         {
-            <div class="project-demo-banner project-demo-banner--info">
+            <div role="status" class="project-demo-banner project-demo-banner--info">
                 @_lastHint · Forsøg @_attempts
             </div>
         }

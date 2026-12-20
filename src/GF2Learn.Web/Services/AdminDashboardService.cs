@@ -260,8 +260,10 @@ public sealed class AdminDashboardService(
             rows.Add(new AdminStudentContentRowDto(
                 type,
                 item.Slug,
-                item.Title,
-                item.Category,
+                NavigationService.DisplayTitle(item),
+                item.Section == ContentSectionType.Exercises
+                    ? ExerciseCategoryCatalog.GetTitle(item.Category) ?? item.Category
+                    : CurriculumCategoryCatalog.GetTitle(CurriculumCategoryCatalog.ResolveCategory(item)) ?? item.Category,
                 Math.Min(completed, total),
                 total,
                 activity.Seconds,
@@ -368,10 +370,11 @@ public sealed class AdminDashboardService(
             .ToList();
     }
 
-    private string ContentTitle(string contentType, string slug) =>
-        contentType == "exercise"
-            ? content.GetExercise(slug)?.Title ?? slug
-            : content.GetCurriculum(slug)?.Title ?? slug;
+    private string ContentTitle(string contentType, string slug)
+    {
+        var item = contentType == "exercise" ? content.GetExercise(slug) : content.GetCurriculum(slug);
+        return item is null ? slug : NavigationService.DisplayTitle(item);
+    }
 
     private static string StudentLabel(string? authDisplayName, string userSub, Guid id)
     {

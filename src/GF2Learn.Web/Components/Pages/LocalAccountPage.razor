@@ -12,6 +12,7 @@
     <PageTitle>@Title — GF2 Learn</PageTitle>
     <section class="local-account" aria-labelledby="local-account-title">
         <h1 id="local-account-title">@Title</h1>
+        <p>@(Register ? "Vælg et navn, som din underviser kan genkende." : "Fortsæt med dine gemte løsninger og quizzer.")</p>
         <EditForm Model="Input" FormName="@FormName" OnValidSubmit="SubmitAsync" class="local-account-form">
             <DataAnnotationsValidator />
             @if (Register)
@@ -21,24 +22,40 @@
             }
             <label for="account-username">Brugernavn</label>
             <InputText id="account-username" @bind-Value="Input.UserName" maxlength="100"
+                       minlength="@(Register ? "3" : null)" aria-describedby="@(Register ? "account-username-help" : null)"
                        autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            @if (Register)
+            {
+                <small id="account-username-help">Brug mindst 3 tegn.</small>
+            }
             <label for="account-password">Adgangskode</label>
             <input id="account-password" type="password" name="Input.Password"
+                   minlength="@(Register ? LocalAccount.MinimumPasswordLength.ToString() : null)"
+                   aria-describedby="@(Register ? "account-password-help" : null)"
                    maxlength="@LocalAccount.MaximumPasswordLength"
                    autocomplete="@(Register ? "new-password" : "current-password")" required />
             @if (Register)
             {
-                <small>Brug mindst @LocalAccount.MinimumPasswordLength tegn.</small>
+                <small id="account-password-help">Brug mindst @LocalAccount.MinimumPasswordLength tegn.</small>
             }
             <ValidationSummary />
             @if (_error is not null)
             {
                 <p class="local-account-error" role="alert">@_error</p>
             }
-            <button type="submit" class="btn btn-primary">@Title</button>
+            <button type="submit" class="btn btn-primary">
+                <UiIcon Name="@(Register ? "user-plus" : "log-in")" /> @Title
+            </button>
         </EditForm>
-        <a href="@SwitchUrl" data-enhance-nav="false">@(Register ? "Har du allerede en konto? Log ind" : "Opret en lokal konto")</a>
+        <p class="local-account-switch">
+            @(Register ? "Har du allerede en konto?" : "Første gang her?")
+            <a href="@SwitchUrl" data-enhance-nav="false">@(Register ? "Log ind" : "Opret en lokal konto")</a>
+        </p>
     </section>
+    <div class="local-account-guest">
+        <a href="/curriculum">Læs pensum som gæst</a>
+        <a href="/login-fordele">Hvorfor logge ind?</a>
+    </div>
 }
 
 @code {

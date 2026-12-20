@@ -1,9 +1,8 @@
 
 <div class="project-demo-card bibliotek-demo">
     <header class="bib-hero">
-        <div class="bib-hero-icon" aria-hidden="true">📚</div>
+        <div class="bib-hero-icon" aria-hidden="true"><UiIcon Name="book-open" /></div>
         <div>
-            <p class="bib-hero-eyebrow">Reference · MVP</p>
             <h3 class="bib-hero-title">Bibliotek</h3>
             <p class="bib-hero-lead">Udlån og returnér bøger — som menu 3 og 4 i jeres konsol-aflevering.</p>
         </div>
@@ -37,7 +36,7 @@
                 {
                     <li class="bib-item @(book.Loaned ? "bib-item--loaned" : null)">
                         <div class="bib-item-main">
-                            <span class="bib-item-icon" aria-hidden="true">@(book.Loaned ? "🔒" : "📖")</span>
+                            <span class="bib-item-icon" aria-hidden="true"><UiIcon Name="@(book.Loaned ? "lock" : "book-open")" /></span>
                             <div>
                                 <strong class="bib-item-title">@book.Title</strong>
                                 <span class="bib-item-author">@book.Author</span>

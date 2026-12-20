@@ -1,0 +1,227 @@
+/* Theme samples retain their own colours even when another theme is active. */
+:root {
+    --sample-light-bg: #f4f8f7;
+    --sample-light-accent: #05634c;
+    --sample-dark-bg: #0e1925;
+    --sample-dark-accent: #67e4bd;
+    --sample-dos-bg: #020604;
+    --sample-dos-accent: #8dff9d;
+}
+
+.profile-page {
+    max-width: 62rem;
+    margin-inline: auto;
+    padding: clamp(1.75rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem);
+}
+
+.profile-heading {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    padding-bottom: 2rem;
+}
+
+.profile-avatar-large {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 4rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: var(--btn-primary-fg);
+    background: var(--accent);
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.profile-heading h1, .problem-page h1 {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: -.035em;
+    line-height: 1.2;
+}
+
+.profile-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+    gap: 1.25rem 3rem;
+    padding-block: 2rem;
+    border-top: 1px solid var(--border);
+}
+
+.profile-block h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.profile-block p, .profile-heading p {
+    margin: .35rem 0 0;
+    font-size: .94rem;
+    color: var(--text-muted);
+}
+
+.profile-list {
+    margin: 0;
+    padding-inline: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+}
+
+.profile-list > div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: .15rem 1rem;
+    padding-block: .9rem;
+}
+
+.profile-list > div + div {
+    border-top: 1px solid var(--border);
+}
+
+.profile-list dt {
+    color: var(--text-muted);
+    font-size: .88rem;
+}
+
+.profile-list dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: .95rem;
+}
+
+.profile-list code {
+    font-family: var(--font-mono);
+    font-size: .86rem;
+    user-select: all;
+}
+
+.theme-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .65rem;
+}
+
+.theme-option {
+    display: grid;
+    gap: .5rem;
+    padding: .5rem;
+    min-width: 0;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+}
+
+.theme-option:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+}
+
+.theme-option[aria-pressed="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.theme-option-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 .25rem;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.theme-option-preview {
+    display: grid;
+    align-content: center;
+    min-height: 4.25rem;
+    padding: .65rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+[data-theme-option="light"] .theme-option-preview {
+    background: var(--sample-light-bg);
+    color: var(--sample-light-accent);
+}
+
+[data-theme-option="dark"] .theme-option-preview {
+    background: var(--sample-dark-bg);
+    color: var(--sample-dark-accent);
+}
+
+[data-theme-option="dos"] .theme-option-preview {
+    background: var(--sample-dos-bg);
+    color: var(--sample-dos-accent);
+}
+
+.theme-option-check {
+    display: inline-flex;
+    color: var(--accent);
+    visibility: hidden;
+}
+
+.theme-option[aria-pressed="true"] .theme-option-check {
+    visibility: visible;
+}
+
+.profile-actions, .problem-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.profile-actions {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+}
+
+.profile-actions form { margin-left: auto; }
+
+.problem-page {
+    width: min(100% - 2rem, 34rem);
+    margin: clamp(2rem, 12vh, 7rem) auto;
+    overflow-wrap: anywhere;
+}
+
+.problem-page > svg {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--accent);
+    margin-bottom: 1rem;
+}
+
+.problem-page p {
+    margin: 1rem 0 1.5rem;
+    color: var(--text-muted);
+}
+
+.problem-page code {
+    font-family: var(--font-mono);
+    user-select: all;
+}
+
+@media (max-width: 52rem) {
+    .profile-block {
+        padding-block: 1.4rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 30rem) {
+    .profile-list > div { grid-template-columns: minmax(0, 1fr); }
+    .theme-option { padding: .35rem; }
+    .theme-option-preview { padding: .3rem; font-size: .7rem; }
+    .theme-options { gap: .4rem; }
+    .profile-actions > *, .profile-actions form .btn { width: 100%; }
+}

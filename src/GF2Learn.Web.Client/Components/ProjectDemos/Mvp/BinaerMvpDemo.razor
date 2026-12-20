@@ -1,16 +1,16 @@
 
 <ProjectDemoShell>
     <div class="project-demo-row">
-        <label>8-bit binær</label>
-        <input class="project-demo-input" @bind="_binaer" maxlength="8" />
-        <button type="button" class="btn btn-primary btn-sm" @onclick="ToDecimal">→ decimal</button>
+        <label for="binary-byte">8-bit binær</label>
+        <input class="project-demo-input" id="binary-byte" @bind="_binaer" maxlength="8" />
+        <button type="button" class="btn btn-primary btn-sm" @onclick="ToDecimal">Vis decimaltal</button>
     </div>
     <div class="project-demo-row">
-        <label>Decimal 0–255</label>
-        <input type="number" class="project-demo-input" @bind="_decimal" min="0" max="255" />
-        <button type="button" class="btn btn-primary btn-sm" @onclick="ToBinaer">→ binær</button>
+        <label for="decimal-byte">Decimal 0–255</label>
+        <input type="number" class="project-demo-input" id="decimal-byte" @bind="_decimal" min="0" max="255" />
+        <button type="button" class="btn btn-primary btn-sm" @onclick="ToBinaer">Vis binært tal</button>
     </div>
-    @if (_result is not null) { <p class="project-demo-feedback">@_result</p> }
+    @if (_result is not null) { <p role="status" class="project-demo-feedback">@_result</p> }
 </ProjectDemoShell>
 
 @code {

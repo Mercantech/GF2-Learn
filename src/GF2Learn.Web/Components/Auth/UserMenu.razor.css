@@ -12,3 +12,4 @@
 .login-benefits-link:hover,
 .login-benefits-link:focus-visible { color: var(--accent); }
 .login-benefits-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 950px) { .login-benefits-link { display: none; } }

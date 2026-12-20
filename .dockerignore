@@ -12,5 +12,6 @@
 **/terminals
 **/.tmp
 **/.test-output
+**/.hallmark
 docs/projekt
 aflevering

@@ -5,253 +5,127 @@
 @inject ContentService Content
 @inject IOptions<VidenscenterBrandingOptions> VidenscenterBranding
 
-<PageTitle>GF2 Learn — Your C# and Git learning platform</PageTitle>
+<PageTitle>GF2 Learn — Lær at kode med C# og Git</PageTitle>
 
-<section class="landing-hero @(VcBrandingEnabled ? "landing-hero--vc" : null)">
-    <div class="landing-hero-bg" aria-hidden="true"></div>
-    <div class="landing-hero-inner">
-        <div class="landing-hero-copy">
-            @if (VcBrandingEnabled)
-            {
-                <LandingVcHero />
-            }
-            <p class="landing-badge">Grundforløb 2 · Programmering</p>
-            <h1>Learn C# and Git —<br /><span class="landing-gradient-text">step by step</span></h1>
-            <p class="landing-hero-lead">
-                Din centrale platform til GF2. Teori, opgaver og projekter samlet ét sted —
-                så du altid ved, hvad du skal lære næste gang.
-            </p>
-            <div class="landing-hero-actions">
-                <a href="/curriculum" class="btn btn-primary">Start med pensum</a>
-                <a href="/exercises" class="btn btn-secondary">Prøv en opgave</a>
+<div class="course-home">
+    <section class="course-intro" aria-labelledby="course-title">
+        <div class="course-copy">
+            <h1 id="course-title">Lær at kode<br />med <span>C# og Git</span></h1>
+            <p>Programmering på Grundforløb 2. Skriv kode i browseren, løs opgaver og byg dit eget projekt.</p>
+            <div class="course-actions">
+                <a class="btn btn-primary btn-lg" href="/curriculum/01-introduktion">Start første lektion <UiIcon Name="arrow-right" Size="19" /></a>
+                <a class="btn btn-secondary btn-lg" href="/exercises/01-variabler" data-enhance-nav="false"><UiIcon Name="terminal" Size="19" /> Prøv en opgave</a>
             </div>
-            <AuthorizeView>
-                <Authorized>
-                    <p class="landing-welcome">
-                        Hej, <strong>@GetName(context.User)</strong> — fortsæt hvor du slap.
-                    </p>
-                </Authorized>
-            </AuthorizeView>
+            <a class="course-resume" data-recent hidden data-enhance-nav="false">
+                <UiIcon Name="history" Size="16" /> Senest åbnet <span></span>
+            </a>
         </div>
-        <div class="landing-hero-visual">
-            <div class="landing-code-window">
-                <div class="landing-code-titlebar">
-                    <span></span><span></span><span></span>
-                    <span class="landing-code-filename">Program.cs</span>
-                </div>
-                <pre class="landing-code-body"><code><span class="tok-kw">using</span> System;
+        <div class="course-island" aria-hidden="true">
+            <img src="@Assets["images/code-island.webp"]" width="1152" height="768" fetchpriority="high" alt="" />
+        </div>
+    </section>
 
-<span class="tok-kw">class</span> <span class="tok-type">Program</span>
+    <section class="course-sections" aria-labelledby="course-sections-title">
+        <h2 id="course-sections-title">Udforsk forløbet</h2>
+        <div class="course-links">
+            <a class="course-link" href="/curriculum">
+                <h3><UiIcon Name="book-open" Size="25" /> Pensum</h3>
+                <p>Lær C# og Git med eksempler, videoer og små quizzer.</p>
+                <div class="course-link-meta"><span>@CurriculumCount emner</span> <UiIcon Name="arrow-up-right" Size="22" /></div>
+            </a>
+            <a class="course-link course-link-exercises" href="/exercises">
+                <h3><UiIcon Name="code-xml" Size="25" /> Opgaver</h3>
+                <p>Skriv og kør din egen kode, og få feedback på dine løsninger.</p>
+                <div class="course-link-meta"><span>@ExercisesCount kapitler</span> <UiIcon Name="arrow-up-right" Size="22" /></div>
+            </a>
+            <a class="course-link course-link-projects" href="/projects">
+                <h3><UiIcon Name="blocks" Size="25" /> Projekter</h3>
+                <p>Byg et spil, en huskeliste eller et værktøj til Active Directory.</p>
+                <div class="course-link-meta"><span>@ProjectsCount projekter</span> <UiIcon Name="arrow-up-right" Size="22" /></div>
+            </a>
+        </div>
+    </section>
+
+    <section class="course-journey" aria-labelledby="course-journey-title">
+        <div>
+            <h2 id="course-journey-title">Sådan kommer du i gang</h2>
+            <ol>
+                <li>Læs om variabler, løkker og metoder i <a href="/curriculum">pensum</a>.</li>
+                <li>Prøv begreberne i <a href="/exercises">opgaverne</a>, og gem ændringer med Git fra første dag.</li>
+                <li>Vælg et <a href="/projects">projekt</a> på ét af tre niveauer, og byg videre på det, du har lært.</li>
+                <li>Aflevér på GitHub med branches og pull requests.</li>
+            </ol>
+        </div>
+        <div class="course-code landing-code-window">
+            <div><UiIcon Name="file-code" /> Program.cs</div>
+            <pre><code><span>using</span> System;
+
+<span>class</span> Program
 {
-    <span class="tok-kw">static void</span> <span class="tok-fn">Main</span>()
+    <span>static void</span> Main()
     {
-        Console.WriteLine(<span class="tok-str">"Hej GF2!"</span>);
+        Console.WriteLine(<b>"Hej GF2!"</b>);
     }
 }</code></pre>
-            </div>
+            <samp><UiIcon Name="terminal" /> Hej GF2!</samp>
         </div>
-    </div>
-</section>
+    </section>
 
-<section class="landing-stats">
-    <div class="landing-stats-inner">
-        <div class="stat-card">
-            <span class="stat-value">@CurriculumCount</span>
-            <span class="stat-label">Curriculum topics</span>
+    <section class="course-goals" aria-labelledby="course-goals-title">
+        <div>
+            <h2 id="course-goals-title">Målpinde på GF2</h2>
+            <p>Udvalgte mål for programmering på Grundforløb 2 fra <a href="https://iu.dk/uddannelser/erhvervsuddannelser/erhvervsuddannelser-og-specialer/data-og-kommunikationsuddannelsen" target="_blank" rel="noopener noreferrer">uddannelsesordningen for Data- og kommunikationsuddannelsen</a> fra 1. august 2026.</p>
+            <a class="btn btn-secondary" href="/undervisningsvejledning"><UiIcon Name="graduation-cap" /> Undervisningsvejledning</a>
+            <p>Se grovplanen for <a href="/undervisningsvejledning#grovplan">13 undervisningsgange</a>.</p>
         </div>
-        <div class="stat-card">
-            <span class="stat-value">@ExercisesCount</span>
-            <span class="stat-label">Exercises</span>
+        <div class="course-goal-list">
+            <details>
+                <summary><span>2</span> Planlægning og kvalitetssikring <UiIcon Name="chevron-down" /></summary>
+                <p><strong>Rutineret.</strong> Arbejde ud fra strukturerede metoder til at planlægge og tilrettelægge eget arbejde, og kvalitetssikre arbejdet med bl.a. kildekritik, strukturering af data og versionskontrol.</p>
+                <p>Git, projektforløb og opgavestruktur</p>
+            </details>
+            <details>
+                <summary><span>5</span> Grundlæggende matematik <UiIcon Name="chevron-down" /></summary>
+                <p><strong>Begynder.</strong> Tal- og symbolbehandling, funktioner og grafer samt statistik — fx beregninger på netværk, IP-adresser, binær og hex.</p>
+                <p>Pensum og opgaver om tal, netværk og konvertering</p>
+            </details>
+            <details>
+                <summary><span>6</span> Debugging og kontrolstrukturer <UiIcon Name="chevron-down" /></summary>
+                <p><strong>Rutineret.</strong> Selvstændigt bruge programmets debuggingværktøjer til fejlfinding og bruge kontrolstrukturer til forgrening og løkker.</p>
+                <p>Fejlfinding i Visual Studio og opgaver med if/switch og løkker</p>
+            </details>
+            <details>
+                <summary><span>10</span> Små enkle programmer <UiIcon Name="chevron-down" /></summary>
+                <p><strong>Rutineret.</strong> Selvstændigt skrive små programmer med flere kontrolstrukturer, datatyper, collections og variabler, herunder at vælge en passende datatype.</p>
+                <p>Begynderopgaver og mini-projekter i C#</p>
+            </details>
+            <details>
+                <summary><span>12</span> Scripts og Active Directory <UiIcon Name="chevron-down" /></summary>
+                <p><strong>Rutineret.</strong> Fremstille simple scripts til indhentning af systemoplysninger og automatisk konfiguration af brugere i et Active Directory-miljø.</p>
+                <p>AD-projektforløb og systemscripts</p>
+            </details>
         </div>
-        <div class="stat-card">
-            <span class="stat-value">@ProjectsCount</span>
-            <span class="stat-label">Projects</span>
-        </div>
-        <div class="stat-card">
-            <span class="stat-value">13</span>
-            <span class="stat-label">Learning days</span>
-        </div>
-    </div>
-</section>
-
-<section class="landing-maalpinde">
-    <div class="landing-section-header">
-        <h2>Målpinde i GF2 Programmering</h2>
-        <p>
-            GF2 Learn understøtter udvalgte uddannelsesspecifikke mål for grundforløbets 2. del.
-            Målene følger uddannelsesordningen for Data- og kommunikationsuddannelsen fra 1. august 2026.
-            <a href="https://iu.dk/uddannelser/erhvervsuddannelser/erhvervsuddannelser-og-specialer/data-og-kommunikationsuddannelsen"
-               target="_blank"
-               rel="noopener noreferrer">
-                Se uddannelsesgrundlaget hos Industriens Uddannelser
-            </a>.
-        </p>
-    </div>
-    <ol class="maalpind-list">
-        <li class="maalpind-card">
-            <span class="maalpind-num">2</span>
-            <div>
-                <h3>Planlægning og kvalitetssikring · Rutineret</h3>
-                <p>
-                    Arbejde ud fra strukturerede metoder til at planlægge og tilrettelægge eget arbejde,
-                    og kvalitetssikre arbejdet med bl.a. kildekritik, strukturering af data og versionskontrol.
-                </p>
-                <span class="maalpind-where">Git, projektforløb og opgavestruktur</span>
-            </div>
-        </li>
-        <li class="maalpind-card">
-            <span class="maalpind-num">5</span>
-            <div>
-                <h3>Grundlæggende matematik · Begynder</h3>
-                <p>
-                    Tal- og symbolbehandling, funktioner og grafer samt statistik — fx beregninger på netværk,
-                    IP-adresser, binær og hex.
-                </p>
-                <span class="maalpind-where">Pensum og opgaver om tal, netværk og konvertering</span>
-            </div>
-        </li>
-        <li class="maalpind-card">
-            <span class="maalpind-num">6</span>
-            <div>
-                <h3>Debugging og kontrolstrukturer · Rutineret</h3>
-                <p>
-                    Selvstændigt bruge programmets debuggingværktøjer til fejlfinding og bruge
-                    kontrolstrukturer til forgrening og løkker.
-                </p>
-                <span class="maalpind-where">Fejlfinding i Visual Studio og opgaver med if/switch og løkker</span>
-            </div>
-        </li>
-        <li class="maalpind-card">
-            <span class="maalpind-num">10</span>
-            <div>
-                <h3>Små enkle programmer · Rutineret</h3>
-                <p>
-                    Selvstændigt skrive små programmer med flere kontrolstrukturer, datatyper, collections og variabler,
-                    herunder at vælge en passende datatype.
-                </p>
-                <span class="maalpind-where">Begynderopgaver og mini-projekter i C#</span>
-            </div>
-        </li>
-        <li class="maalpind-card">
-            <span class="maalpind-num">12</span>
-            <div>
-                <h3>Scripts og Active Directory · Rutineret</h3>
-                <p>
-                    Fremstille simple scripts til indhentning af systemoplysninger og automatisk konfiguration
-                    af brugere i et Active Directory-miljø.
-                </p>
-                <span class="maalpind-where">AD-projektforløb og systemscripts</span>
-            </div>
-        </li>
-    </ol>
-</section>
-
-<section class="landing-pathways">
-    <div class="landing-section-header">
-        <h2>Choose your path</h2>
-        <p>Platformen er opdelt i tre dele — start dér, det giver mening for dig.</p>
-    </div>
-    <div class="pathway-grid">
-        <a href="/curriculum" class="pathway-card pathway-pensum">
-            <div class="pathway-icon">📖</div>
-            <h3>Curriculum</h3>
-            <p>Lær C#-begreber og Git med teori, eksempler og videoer. Perfekt til at forstå stoffet.</p>
-            <span class="pathway-meta">@CurriculumCount emner · C# + Git</span>
-            <span class="pathway-arrow">→</span>
-        </a>
-        <a href="/exercises" class="pathway-card pathway-opgaver">
-            <div class="pathway-icon">✏️</div>
-            <h3>Exercises</h3>
-            <p>Øv dig med begynderopgaver i browser-IDE — kør kode, gem løsninger og få links til pensum.</p>
-            <span class="pathway-meta">@ExercisesCount kapitler · 7 emner</span>
-            <span class="pathway-arrow">→</span>
-        </a>
-        <a href="/projects" class="pathway-card pathway-projekter">
-            <div class="pathway-icon">🚀</div>
-            <h3>Projects</h3>
-            <p>7 projektforløb i tre niveauer — fra konsol og lister til enterprise AD.</p>
-            <span class="pathway-meta">@ProjectsCount projektforløb</span>
-            <span class="pathway-arrow">→</span>
-        </a>
-    </div>
-</section>
-
-<section class="landing-journey">
-    <div class="landing-section-header">
-        <h2>Your learning journey</h2>
-        <p>Sådan bevæger du dig fra begynder til selvstændig programmør.</p>
-    </div>
-    <ol class="journey-steps">
-        <li class="journey-step">
-            <span class="journey-num">1</span>
-            <div>
-                <h3>Understand the basics</h3>
-                <p>Læs pensum om variabler, løkker, metoder og OOP.</p>
-            </div>
-        </li>
-        <li class="journey-step">
-            <span class="journey-num">2</span>
-            <div>
-                <h3>Practice in small steps</h3>
-                <p>Løs opgaver med stigende sværhedsgrad og commit til Git.</p>
-            </div>
-        </li>
-        <li class="journey-step">
-            <span class="journey-num">3</span>
-            <div>
-                <h3>Build projects</h3>
-                <p>Arbejd med større forløb og lær at strukturere rigtig kode.</p>
-            </div>
-        </li>
-        <li class="journey-step">
-            <span class="journey-num">4</span>
-            <div>
-                <h3>Submit via GitHub</h3>
-                <p>Brug branches, pull requests og professionel versionsstyring.</p>
-            </div>
-        </li>
-    </ol>
-</section>
-
-<section class="landing-features">
-    <div class="landing-features-grid @(VcBrandingEnabled ? "landing-features-grid--4" : null)">
-        @if (VcBrandingEnabled)
-        {
-            <div class="feature-item feature-item--vc">
-                <div class="feature-item-vc-mark">
-                    <VidenscenterLogo Size="footer" />
+    </section>
+    <div class="course-account">
+        <AuthorizeView>
+            <Authorized>
+                <h2>Hej, @GetName(context.User)</h2>
+                <a href="/profile" class="btn btn-secondary"><UiIcon Name="user-round" /> Min profil</a>
+            </Authorized>
+            <NotAuthorized>
+                <div>
+                    <h2>Gem dit arbejde</h2>
+                    <p>Log ind for at gemme dine løsninger og quizsvar på tværs af enheder.</p>
                 </div>
-                <h3>Udviklet med VC-støtte</h3>
-                <p>Platformen er udviklet med støtte fra Videnscenter for Automation og Teknologi og deles via Videnscenterportalen.</p>
-            </div>
-        }
-        <div class="feature-item">
-            <h3>Git from day 1</h3>
-            <p>Versionsstyring er vævet ind i hele forløbet — ikke et tillæg til sidst.</p>
-        </div>
-        <div class="feature-item">
-            <h3>Built for GF2</h3>
-            <p>Indhold og progression matcher undervisningen på datatekniker GF2.</p>
-        </div>
-        <div class="feature-item">
-            <h3>Gem dit arbejde med login</h3>
-            <p>Gem dine opgaveløsninger og quizsvar, og følg din fremgang på tværs af enheder.</p>
-            <a href="/login-fordele">Se fordelene ved at logge ind →</a>
-        </div>
+                <a href="/login-fordele" class="btn btn-secondary">Fordele ved login <UiIcon Name="arrow-right" /></a>
+            </NotAuthorized>
+        </AuthorizeView>
     </div>
-</section>
-
-<section class="landing-cta @(VcBrandingEnabled ? "landing-cta--vc" : null)">
-    <div class="landing-cta-inner">
-        @if (VcBrandingEnabled)
-        {
-            <VidenscenterLogo Size="footer" CssClass="landing-cta-vc-logos" />
-        }
-        <h2>Ready to get started?</h2>
-        <p>Start med introduktionen til programmering — det tager kun få minutter.</p>
-        <a href="/curriculum/01-introduktion" class="btn btn-primary btn-lg">Gå til første lektion</a>
-    </div>
-</section>
+    @if (VcBrandingEnabled)
+    {
+        <p class="course-credit">GF2 Learn er udviklet med støtte fra Videnscenter for Automation og Teknologi og deles via Videnscenterportalen.</p>
+    }
+</div>
 
 @code {
     private bool VcBrandingEnabled => VidenscenterBranding.Value.Enabled;

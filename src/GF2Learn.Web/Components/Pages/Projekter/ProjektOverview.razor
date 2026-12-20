@@ -1,27 +1,27 @@
 ﻿@page "/projects/{ProjectSlug}"
 @inject ContentService Content
 
-<PageTitle>@(Overview?.Title ?? "Project") — GF2 Learn</PageTitle>
+<PageTitle>@(Overview?.Title ?? "Projekt") — GF2 Learn</PageTitle>
 
 @if (Overview is null)
 {
-    <p>Projektet blev ikke fundet.</p>
+    <p class="catalog-empty">Projektet blev ikke fundet. <a href="/projects">Tilbage til projekter</a></p>
 }
 else
 {
-    <SectionShell Section="ContentSectionType.Projects" Title="Projects" Current="Overview">
+    <SectionShell Section="ContentSectionType.Projects" Title="Projekter" Current="Overview">
         <header class="page-header">
-            <p class="breadcrumb"><a href="/projects">Projects</a> / @Overview.Title</p>
+            <div class="chapter-toolbar">
+                <p class="breadcrumb"><a href="/projects">Projekter</a> <UiIcon Name="chevron-right" /> Beskrivelse</p>
+                <a href="/projects/@ProjectSlug/solution" class="btn btn-primary btn-sm">Løsning og aflevering <UiIcon Name="arrow-right" /></a>
+            </div>
             <h1>@Overview.Title</h1>
             <ContentMeta Item="Overview" />
         </header>
-        <div class="callout callout-info project-solution-link">
-            <p>
-                <a href="/projects/@ProjectSlug/solution" class="btn btn-primary btn-sm">Se løsning & aflevering</a>
-                — hvad I skal levere, kørbar konsol-reference og Blazor-demos.
-            </p>
-        </div>
         <MarkdownContent Item="Overview" />
+        <p class="project-solution-back">
+            <a href="/projects/@ProjectSlug/solution" class="btn btn-primary">Se løsning og afleveringskrav <UiIcon Name="arrow-right" /></a>
+        </p>
     </SectionShell>
 }
 

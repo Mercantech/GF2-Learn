@@ -1,4 +1,8 @@
 (function (global) {
+  function isGuest() {
+    return document.querySelector('meta[name="gf2-authenticated"]')?.content === "false";
+  }
+
   function apiUrl(path) {
     var base = document.querySelector("base");
     var href = base ? base.getAttribute("href") || "/" : "/";
@@ -99,7 +103,7 @@
   function applySavedPart(part, answerText) {
     var textarea = part.querySelector(".exercise-answer-input");
     var badge = part.querySelector(".exercise-saved-badge");
-    if (textarea && answerText) textarea.value = answerText;
+    if (textarea && answerText && !textarea.value) textarea.value = answerText;
     if (badge) badge.hidden = false;
   }
 
@@ -213,6 +217,11 @@
     var textarea = part.querySelector(".exercise-answer-input");
     if (!btn || !textarea) return;
 
+    textarea.addEventListener("input", function () {
+      const badge = part.querySelector(".exercise-saved-badge");
+      if (badge) badge.hidden = true;
+    });
+
     btn.addEventListener("click", function () {
       var answerText = textarea.value.trim();
       if (!answerText) {
@@ -220,11 +229,11 @@
         return;
       }
 
-      applySavedPart(part, answerText);
-
+      if (isGuest()) return showLoginHint(root);
       if (!contentSlug) return;
 
       savePartWithStatus(contentSlug, partIndex, answerText).then(function (result) {
+        if (result.ok && textarea.value.trim() === answerText) applySavedPart(part, answerText);
         if (result.status === 401) showLoginHint(root);
       });
     });
@@ -277,6 +286,7 @@
       return;
     }
 
+    if (isGuest()) return;
     Promise.all([loadAnswers(contentSlug), loadVerifications(contentSlug)]).then(function (results) {
       finishInit(results[0], results[1]);
     });
@@ -312,6 +322,7 @@
   }
 
   global.gf2ExerciseProgress = {
+    isGuest: isGuest,
     init: initExerciseProgress,
     savePart: savePart,
     savePartWithStatus: savePartWithStatus,

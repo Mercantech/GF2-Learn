@@ -1,35 +1,51 @@
-﻿@using GF2Learn.Web.Models
-@using GF2Learn.Web.Services
-
-@if (Item.Timer > 0 || !string.IsNullOrWhiteSpace(Item.Difficulty) || !string.IsNullOrWhiteSpace(CategoryTitle) || Item.Topics.Count > 0)
-{
-    <aside class="content-meta">
-        @if (Item.Timer > 0)
-        {
-            <span class="meta-chip">@Item.Timer timer</span>
-        }
-        @if (!string.IsNullOrWhiteSpace(CategoryTitle))
-        {
-            <span class="meta-chip meta-chip-category">@CategoryTitle</span>
-        }
-        else if (!string.IsNullOrWhiteSpace(Item.Difficulty))
-        {
-            <span class="meta-chip meta-chip-level">@Item.Difficulty</span>
-        }
-        @foreach (var topic in Item.Topics)
-        {
-            <span class="meta-chip">@topic</span>
-        }
-    </aside>
-}
+<div class="content-meta">
+    @if (Item.Timer > 0)
+    {
+        <span><UiIcon Name="clock" /> @Item.Timer @(Item.Timer == 1 ? "time" : "timer")</span>
+    }
+    @if (Gf2RequirementsCatalog.IsRequired(Item))
+    {
+        <span class="chapter-required"><UiIcon Name="star" /> Påkrævet på GF2</span>
+    }
+    @if (!string.IsNullOrWhiteSpace(CategoryTitle))
+    {
+        <span>@CategoryTitle</span>
+    }
+    @foreach (var topic in Item.Topics.Select(TopicLabel).Where(t => !string.Equals(t, CategoryTitle, StringComparison.OrdinalIgnoreCase)))
+    {
+        <span class="meta-chip">@topic</span>
+    }
+</div>
 
 @code {
     [Parameter, EditorRequired] public ContentItem Item { get; set; } = default!;
 
+    private static string TopicLabel(string topic) => topic switch
+    {
+        "csharp" => "C#",
+        "loekker" => "løkker",
+        "netvaerk" => "netværk",
+        "binaer" => "binær",
+        "ip" => "IP",
+        "ldap" => "LDAP",
+        "active-directory" => "Active Directory",
+        "dotnet" => ".NET",
+        "vscode" => "VS Code",
+        "visual-studio" => "Visual Studio",
+        "oop" => "OOP",
+        _ => topic.Replace('-', ' ')
+    };
+
     private string? CategoryTitle => Item.Section switch
     {
-        ContentSectionType.Curriculum => CurriculumCategoryCatalog.GetTitle(Item.Category),
+        ContentSectionType.Curriculum => CurriculumCategoryCatalog.GetTitle(CurriculumCategoryCatalog.ResolveCategory(Item)),
         ContentSectionType.Exercises => ExerciseCategoryCatalog.GetTitle(Item.Category),
-        _ => null
+        _ => Item.Difficulty switch
+        {
+            "begynder" => "Begynder",
+            "mellem" => "Mellem",
+            "avanceret" => "Avanceret",
+            _ => Item.Difficulty
+        }
     };
 }

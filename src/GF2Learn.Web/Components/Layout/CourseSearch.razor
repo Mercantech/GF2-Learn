@@ -1,0 +1,34 @@
+@inject ContentService Content
+
+<button type="button" class="course-search-button" aria-label="Søg på GF2 Learn" aria-keyshortcuts="Control+k Meta+k"
+        aria-haspopup="dialog" aria-controls="course-search" data-search-open>
+    <UiIcon Name="search" />
+    <span>Søg</span>
+    <kbd>Ctrl K</kbd>
+</button>
+<dialog id="course-search" aria-label="Søg på GF2 Learn">
+    <div class="course-search-field">
+        <UiIcon Name="search" Size="20" />
+        <input type="text" inputmode="search" autocomplete="off" autofocus placeholder="Søg på GF2 Learn"
+               aria-label="Søg i pensum, opgaver og projekter" aria-controls="search-results" />
+        <button class="icon-action" type="button" aria-label="Luk søgning" data-search-close><UiIcon Name="x" /></button>
+    </div>
+    <p role="status" class="course-search-status"></p>
+    <div id="search-results">
+        @foreach (var item in Content.GetAll())
+        {
+            var section = item.Section switch
+            {
+                ContentSectionType.Curriculum => "Pensum",
+                ContentSectionType.Exercises => "Opgaver",
+                _ => "Projekter"
+            };
+            <a href="@item.Href" data-enhance-nav="false"
+               data-terms="@($"{item.Title} {item.Slug} {string.Join(' ', item.Topics)}")">
+                <span>@NavigationService.DisplayTitle(item)</span>
+                <small>@section</small>
+            </a>
+        }
+        <a href="/undervisningsvejledning"><span>Undervisningsvejledning</span><small>Underviser</small></a>
+    </div>
+</dialog>

@@ -1,4 +1,17 @@
 (function (global) {
+  function isGuest() {
+    return document.querySelector('meta[name="gf2-authenticated"]')?.content === "false";
+  }
+
+  function showLoginHint(section) {
+    if (section.dataset.kcLoginHintShown === "1") return;
+    section.dataset.kcLoginHintShown = "1";
+    var hint = document.createElement("p");
+    hint.className = "kc-login-hint";
+    hint.textContent = "Log ind for at gemme dine svar på tværs af enheder.";
+    section.querySelector(".kc-heading").after(hint);
+  }
+
   function apiUrl(path) {
     var base = document.querySelector("base");
     var href = base ? base.getAttribute("href") || "/" : "/";
@@ -60,15 +73,21 @@
     buttons.forEach(function (option) {
       var originalIndex = parseInt(option.dataset.originalIndex, 10);
       option.disabled = true;
-      if (originalIndex === correctOriginal) option.classList.add("kc-correct");
-      else if (originalIndex === selectedOriginalIndex && !isCorrect) option.classList.add("kc-wrong");
+      if (originalIndex === correctOriginal) {
+        option.classList.add("kc-correct");
+        option.setAttribute("aria-label", "Rigtigt svar. " + option.textContent);
+      } else if (originalIndex === selectedOriginalIndex && !isCorrect) {
+        option.classList.add("kc-wrong");
+        option.setAttribute("aria-label", "Dit svar. " + option.textContent);
+      }
     });
 
     verdict.textContent = isCorrect
-      ? "Korrekt! Her er hvorfor:"
-      : "Ikke helt. Det rigtige svar er markeret — her er forklaringen:";
+      ? "Det er rigtigt!"
+      : "Ikke helt. Se det rigtige svar ovenfor.";
     verdict.className = "kc-verdict " + (isCorrect ? "kc-verdict-ok" : "kc-verdict-no");
     feedback.hidden = false;
+    if (!isPersisted) feedback.setAttribute("role", "status");
     if (resetButton && question.closest(".knowledge-check--slide")) {
       resetButton.hidden = false;
     }
@@ -84,6 +103,7 @@
 
     question.querySelectorAll(".kc-option").forEach(function (option) {
       option.disabled = false;
+      option.removeAttribute("aria-label");
       option.classList.remove("kc-correct", "kc-wrong");
     });
 
@@ -176,7 +196,10 @@
       return;
     }
 
-    progressEl.textContent = answered + " af " + total + " besvaret";
+    // A quiz slide contains one question. Keep the chapter position from the renderer.
+    if (!section.classList.contains("knowledge-check--slide")) {
+      progressEl.textContent = answered + " af " + total + " besvaret";
+    }
     progressEl.hidden = false;
 
     if (answered === total) {
@@ -218,6 +241,7 @@
   }
 
   function loadAnswers(contentSlug) {
+    if (isGuest()) return Promise.resolve([]);
     return fetch(apiUrl("/api/progress/knowledge-check/" + encodeURIComponent(contentSlug)), {
       credentials: "include",
       headers: { Accept: "application/json" }
@@ -256,6 +280,10 @@
         updateProgressLabel(section);
 
         if (!contentSlug) return;
+        if (isGuest()) {
+          showLoginHint(section);
+          return;
+        }
 
         question.dataset.kcSaving = "1";
         if (resetButton) {
@@ -272,16 +300,14 @@
 
           if (response.ok) {
             question.dataset.kcPersisted = "1";
-            maybeMarkChapterComplete(section);
+            if (section.querySelectorAll(".kc-question:not(.kc-answered)").length === 0) {
+              maybeMarkChapterComplete(section);
+            }
             return;
           }
 
-          if (response.status === 401 && section.dataset.kcLoginHintShown !== "1") {
-            section.dataset.kcLoginHintShown = "1";
-            var hint = document.createElement("p");
-            hint.className = "kc-login-hint";
-            hint.textContent = "Log ind for at gemme din progress på tværs af enheder.";
-            section.querySelector(".kc-heading").after(hint);
+          if (response.status === 401) {
+            showLoginHint(section);
             return;
           }
 
@@ -367,6 +393,7 @@
 
     function finishInit(answers) {
       restoreAnswers(section, answers);
+      if (!answers.length) updateProgressLabel(section);
       section.querySelectorAll(".kc-question").forEach(function (question) {
         wireQuestion(question, section);
       });

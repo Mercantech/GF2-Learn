@@ -130,8 +130,7 @@
     onReady();
   }
 
-  document.addEventListener("gf2-enhanced-nav", function () {
-    apply(readMode());
+  global.addEventListener("gf2-enhanced-nav", function () {
     wireToggles();
     wireThemeOptions();
   });

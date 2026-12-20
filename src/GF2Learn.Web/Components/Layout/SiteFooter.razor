@@ -1,41 +1,28 @@
-@using GF2Learn.Web.Auth
 @using GF2Learn.Web.Options
 @using Microsoft.Extensions.Options
-@inject NavigationManager Navigation
 @inject IOptions<VidenscenterBrandingOptions> VidenscenterBranding
 
 <footer class="site-footer">
-    @if (VidenscenterBranding.Value.Enabled)
-    {
-        <div class="site-footer-vat-bar">
-            <div class="site-footer-vat-bar-inner">
-                <p class="site-footer-vat-label">Udviklet med støtte fra</p>
-                <VidenscenterLogo Size="footer" />
-            </div>
-        </div>
-    }
-
     <div class="site-footer-inner">
         <div class="site-footer-brand">
             <a href="/" class="site-footer-gf2">
-                <span class="site-logo-text">GF2<span class="site-logo-accent">Learn</span></span>
+                <span class="site-logo-text">GF2 <span class="site-logo-accent">Learn</span></span>
             </a>
-            <p>Læringsplatform til Grundforløb 2 programmering på Mercantec.</p>
+            <p>Programmering på Grundforløb 2<br />Data og kommunikation på <a href="https://mercantec.dk" target="_blank" rel="noopener">Mercantec</a></p>
         </div>
-        <div class="site-footer-links">
-            <div>
-                <p class="site-footer-label">Learn</p>
-                <a href="/curriculum">Curriculum</a>
-                <a href="/exercises">Exercises</a>
-                <a href="/projects">Projects</a>
-                <a href="/undervisningsvejledning">Undervisningsvejledning</a>
-            </div>
-            <div>
-                <p class="site-footer-label">Mercantec</p>
-                <a href="https://mercantec.dk" target="_blank" rel="noopener">mercantec.dk</a>
-                <a href="@AppAuthentication.LoginUrl(Navigation.Uri)" data-enhance-nav="false">Log ind</a>
-            </div>
-        </div>
+        <nav class="site-footer-links" aria-label="Genveje">
+            <a href="/curriculum">Pensum</a>
+            <a href="/exercises">Opgaver</a>
+            <a href="/projects">Projekter</a>
+        </nav>
+        <nav class="site-footer-links" aria-label="Hjælp">
+            <a href="/undervisningsvejledning">Undervisningsvejledning</a>
+            <a href="/login-fordele">Om login</a>
+            <IssueReportLink />
+        </nav>
+        @if (VidenscenterBranding.Value.Enabled)
+        {
+            <LandingVcHero />
+        }
     </div>
-    <p class="site-footer-copy">GF2 Data &amp; Kommunikation · C# og Git</p>
 </footer>

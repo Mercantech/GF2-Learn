@@ -6,33 +6,34 @@
 <div class="user-menu">
     @if (!AuthStatus.IsConfigured)
     {
-        <span class="user-badge user-badge-muted" title="Sæt MercantecAuth__ClientSecret">Auth off</span>
+        <a class="login-benefits-link" href="/login-fordele" title="Login er ikke tilgængeligt" aria-label="Om login"><UiIcon Name="circle-help" /></a>
     }
     else
     {
         <AuthorizeView>
             <Authorized>
-                <div class="user-menu-logged-in">
-                    <span class="user-avatar">@GetInitials(context.User)</span>
-                    <span class="user-name" title="@GetEmail(context.User)">@GetDisplayName(context.User)</span>
-                    <AuthorizeView Policy="@AdminAuthorizationPolicies.Educator" Context="educatorState">
-                        <NotAuthorized>
-                            <a href="/join" class="btn btn-ghost btn-sm">Tilmeld hold</a>
-                        </NotAuthorized>
-                    </AuthorizeView>
-                    <a href="/profile" class="btn btn-ghost btn-sm">Profil</a>
-                    <LogoutButton CssClass="btn btn-ghost btn-sm" />
-                </div>
+                <details class="user-panel">
+                    <summary aria-label="Min konto">
+                        <span class="user-avatar">@GetInitials(context.User)</span>
+                        <UiIcon Name="chevron-down" Size="16" />
+                    </summary>
+                    <div class="user-panel-body">
+                        <strong title="@GetEmail(context.User)">@GetDisplayName(context.User)</strong>
+                        <a href="/profile"><UiIcon Name="user-round" /> Min profil</a>
+                        <AuthorizeView Policy="@AdminAuthorizationPolicies.Educator" Context="educatorState">
+                            <NotAuthorized>
+                                <a href="/join"><UiIcon Name="users" /> Tilmeld hold</a>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                        <LogoutButton CssClass="btn btn-ghost btn-sm" />
+                    </div>
+                </details>
             </Authorized>
             <NotAuthorized>
                 <a href="/login-fordele" class="login-benefits-link" title="Hvorfor logge ind?" aria-label="Hvorfor logge ind?">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 11v6" />
-                        <circle cx="12" cy="7" r="1" fill="currentColor" stroke="none" />
-                    </svg>
+                    <UiIcon Name="circle-help" Size="19" />
                 </a>
-                <a href="@AppAuthentication.LoginUrl(Navigation.Uri)" class="btn btn-primary btn-sm" data-enhance-nav="false">Log ind</a>
+                <a href="@AppAuthentication.LoginUrl(Navigation.Uri)" class="btn btn-primary btn-sm" data-enhance-nav="false">Log ind<UiIcon Name="log-in" Size="16" /></a>
             </NotAuthorized>
         </AuthorizeView>
     }

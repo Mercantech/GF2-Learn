@@ -6,13 +6,13 @@ public static class ExerciseCategoryCatalog
 
     public static readonly IReadOnlyList<CategoryDef> All =
     [
-        new("grundlaeg", "Grundlæggende", "📘", 1),
-        new("logik", "Logic and loops", "🔀", 2),
-        new("samlinger", "Collections", "📦", 3),
-        new("oop", "Metoder og OOP", "🏗️", 4),
-        new("fejl", "Error handling", "🛡️", 5),
-        new("strings", "Strings", "🔤", 6),
-        new("projekter", "Mini projects", "🚀", 7),
+        new("grundlaeg", "Grundlæggende", "code-xml", 1),
+        new("logik", "Logik og løkker", "git-branch", 2),
+        new("samlinger", "Samlinger", "list", 3),
+        new("oop", "Metoder og OOP", "folder", 4),
+        new("fejl", "Fejlhåndtering", "file-search", 5),
+        new("strings", "Tekststrenge", "code-xml", 6),
+        new("projekter", "Miniprojekter", "folder", 7),
     ];
 
     public static string? GetTitle(string? key) =>

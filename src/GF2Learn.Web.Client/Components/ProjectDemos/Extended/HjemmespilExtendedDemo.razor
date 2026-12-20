@@ -16,7 +16,7 @@
                         aria-selected="@(_active == game.Id)"
                         class="project-demo-tab @(_active == game.Id ? "project-demo-tab--active" : null)"
                         @onclick="() => SelectGame(game.Id)">
-                    <span class="project-demo-tab-icon" aria-hidden="true">@game.Icon</span>
+                    <span class="project-demo-tab-icon" aria-hidden="true"><UiIcon Name="@game.Icon" /></span>
                     @game.Label
                 </button>
             }
@@ -27,13 +27,13 @@
             <div class="project-demo-game-panel" role="tabpanel">
                 @if (_guessWon)
                 {
-                    <div class="project-demo-banner project-demo-banner--success">
+                    <div role="status" class="project-demo-banner project-demo-banner--success">
                         Korrekt! Tallet var <strong>@_guessSecret</strong> — @_guessAttempts. forsøg.
                     </div>
                 }
                 else if (_guessHint is not null)
                 {
-                    <div class="project-demo-banner project-demo-banner--info">@_guessHint</div>
+                    <div role="status" class="project-demo-banner project-demo-banner--info">@_guessHint</div>
                 }
 
                 <div class="project-demo-stat-row">
@@ -42,7 +42,7 @@
                 </div>
 
                 <div class="project-demo-row project-demo-row--center">
-                    <input type="number" class="project-demo-input project-demo-input-guess" @bind="_guessValue" min="1" max="100" disabled="@_guessWon" />
+                    <input type="number" aria-label="Dit gæt mellem 1 og 100" class="project-demo-input project-demo-input-guess" @bind="_guessValue" min="1" max="100" disabled="@_guessWon" />
                     <button type="button" class="btn btn-primary" disabled="@_guessWon" @onclick="SubmitGuess">Gæt</button>
                     <button type="button" class="btn btn-ghost btn-sm" @onclick="ResetGuess">Nyt spil</button>
                 </div>
@@ -83,7 +83,7 @@
                     @foreach (var choice in RpsChoices)
                     {
                         <button type="button" class="project-demo-rps-btn" @onclick="() => PlayRps(choice.Id)">
-                            <span class="project-demo-rps-emoji" aria-hidden="true">@choice.Emoji</span>
+                            <span class="project-demo-choice-icon" aria-hidden="true"><UiIcon Name="@choice.Icon" /></span>
                             <span>@choice.Label</span>
                         </button>
                     }
@@ -91,7 +91,7 @@
 
                 @if (_rpsResult is not null)
                 {
-                    <div class="project-demo-banner @RpsBannerClass">
+                    <div role="status" class="project-demo-banner @RpsBannerClass">
                         @_rpsResult
                     </div>
                 }
@@ -136,20 +136,20 @@
 
 @code {
     private sealed record GameTab(string Id, string Label, string Icon);
-    private sealed record RpsChoice(string Id, string Label, string Emoji);
+    private sealed record RpsChoice(string Id, string Label, string Icon);
 
     private static readonly GameTab[] Games =
     [
-        new("guess", "Gæt tal", "🎯"),
-        new("rps", "Sten/saks/papir", "✊"),
-        new("ttt", "Tic-Tac-Toe", "⭕")
+        new("guess", "Gæt tal", "target"),
+        new("rps", "Sten/saks/papir", "scissors"),
+        new("ttt", "Tic-Tac-Toe", "grid-3x3")
     ];
 
     private static readonly RpsChoice[] RpsChoices =
     [
-        new("sten", "Sten", "🪨"),
-        new("saks", "Saks", "✂️"),
-        new("papir", "Papir", "📄")
+        new("sten", "Sten", "circle"),
+        new("saks", "Saks", "scissors"),
+        new("papir", "Papir", "file")
     ];
 
     private sealed record GuessEntry(int Value, bool? Higher);

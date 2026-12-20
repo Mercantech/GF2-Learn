@@ -1,9 +1,8 @@
 
 <div class="project-demo-card bibliotek-demo bibliotek-demo--extended">
     <header class="bib-hero bib-hero-extended">
-        <div class="bib-hero-icon" aria-hidden="true">🏛️</div>
+        <div class="bib-hero-icon" aria-hidden="true"><UiIcon Name="book-open" /></div>
         <div>
-            <p class="bib-hero-eyebrow">Reference · Udvidet</p>
             <h3 class="bib-hero-title">Bibliotek — fuld reference</h3>
             <p class="bib-hero-lead">Tilføj, søg, udlån med låner og returnér — som hele menuen i konsol-løsningen.</p>
         </div>
@@ -26,7 +25,7 @@
 
     <div class="bib-toolbar">
         <div class="bib-search-wrap">
-            <span class="bib-search-icon" aria-hidden="true">⌕</span>
+            <span class="bib-search-icon" aria-hidden="true"><UiIcon Name="search" /></span>
             <input class="bib-input bib-search"
                    @bind="_search"
                    @bind:event="oninput"
@@ -62,7 +61,7 @@
                 {
                     <li class="bib-item bib-item--extended @(book.Loaned ? "bib-item--loaned" : null)">
                         <div class="bib-item-main">
-                            <span class="bib-item-icon" aria-hidden="true">@(book.Loaned ? "🔒" : "📖")</span>
+                            <span class="bib-item-icon" aria-hidden="true"><UiIcon Name="@(book.Loaned ? "lock" : "book-open")" /></span>
                             <div>
                                 <strong class="bib-item-title">@book.Title</strong>
                                 <span class="bib-item-author">@book.Author</span>

@@ -1,0 +1,130 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Rim, adapted for GF2 Learn · signature: course finder · v2.0.0 */
+/* Critique: preserve the two course faces, use the accent for actionable items and remove glows around controls. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #0c111b;
+  --bg-card: #141c29;
+  --bg-elevated: #111925;
+  --surface: var(--bg-card);
+  --bg-sidebar: #0f1723;
+  --bg-hover: #1e2a39;
+  --border: #263345;
+  --border-strong: #3a4b60;
+  --text: #f5f8fc;
+  --text-muted: #b0bfd0;
+  --text-dim: #95a7be;
+  --accent: #60e7bc;
+  --accent-bright: #96f4d0;
+  --accent-dim: #43cca4;
+  --accent-glow: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-secondary: #b7a3ff;
+  --accent-teal: #72d9d3;
+  --link: #76e9c5;
+  --code-bg: #090f19;
+  --header-bg: var(--bg);
+  --btn-primary-fg: #07241e;
+  --success: #68e3ae;
+  --warning: #ffcd7d;
+  --danger: #ff969a;
+  --info: #94bcff;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --shadow-sm: 0 1px 3px #01081118;
+  --shadow-md: 0 12px 40px #01081145;
+  --shade: #030913ab;
+  --shadow-glow: none;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+  --header-h: 4.5rem;
+  --layout-max: 75rem;
+  --content-max: 56rem;
+  --sidebar-w: 18rem;
+  --gutter: clamp(1.125rem, 5vw, 4.5rem);
+  --page-width: min(var(--layout-max), 100% - var(--gutter) * 2);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f8fa;
+  --bg-elevated: #fff;
+  --bg-card: #fff;
+  --bg-sidebar: #eff3f6;
+  --bg-hover: #e8eef3;
+  --border: #dae2e9;
+  --border-strong: #b7c5cf;
+  --text: #132234;
+  --text-muted: #475b70;
+  --text-dim: #55687a;
+  --accent: #00745c;
+  --accent-bright: #025f4e;
+  --accent-dim: #087361;
+  --accent-secondary: #6740c1;
+  --accent-teal: #067476;
+  --link: #006a56;
+  --code-bg: #edf2f6;
+  --btn-primary-fg: #fff;
+  --success: #006b4b;
+  --warning: #955000;
+  --danger: #bc324a;
+  --info: #235db9;
+  --shadow-md: 0 10px 32px #223a5121;
+}
+
+@media (max-width: 760px) {
+  :root { --header-h: 6.5rem; }
+}
+
+:root[data-theme="dos"] {
+  color-scheme: dark;
+  --bg: #020604;
+  --bg-elevated: #050d07;
+  --bg-card: #07140b;
+  --bg-sidebar: #030a05;
+  --bg-hover: #0b2412;
+  --border: rgba(112, 255, 135, 0.24);
+  --border-strong: rgba(141, 255, 157, 0.52);
+  --text: #8dff9d;
+  --text-muted: #52bf65;
+  --text-dim: #5aae6c;
+  --accent: #70ff87;
+  --accent-bright: #b6ffc0;
+  --accent-dim: #21b442;
+  --accent-glow: rgba(76, 255, 112, 0.14);
+  --accent-secondary: #43d75c;
+  --accent-teal: #6bea7f;
+  --link: #9dffab;
+  --code-bg: #010402;
+  --header-bg: rgba(2, 6, 4, 0.94);
+  --btn-primary-fg: #020604;
+  --success: #70ff87;
+  --warning: #c8ff72;
+  --danger: #ff7c7c;
+  --info: #9dffab;
+  --radius-sm: 0.1rem;
+  --radius-md: 0.15rem;
+  --radius-lg: 0.2rem;
+  --radius-xl: 0.25rem;
+  --shadow-sm: 0 0 0 1px rgba(76, 255, 112, 0.08);
+  --shadow-md: 0 0 22px rgba(76, 255, 112, 0.08);
+  --shadow-glow: 0 0 34px rgba(76, 255, 112, 0.14);
+  --font-sans: "Courier New", "Lucida Console", monospace;
+  --font-mono: "Courier New", "Lucida Console", monospace;
+}

@@ -1,29 +1,101 @@
 .local-account {
-    max-width: 26rem;
-    margin-inline: auto;
-    padding: 1.5rem 1rem;
+    width: min(100% - 2rem, 27rem);
+    margin: clamp(2rem, 6vh, 5rem) auto 0;
+    padding: clamp(1.25rem, 4vw, 2rem);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.local-account h1 {
+    margin: 0 0 .45rem;
+    font-size: 1.8rem;
+    line-height: 1.2;
+    letter-spacing: -.03em;
+}
+
+.local-account p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: .94rem;
 }
 
 .local-account ::deep .local-account-form {
     display: grid;
-    gap: .5rem;
-    margin-block: 1rem;
+    gap: .4rem;
+    margin-block: 1.5rem;
 }
 
-.local-account-form label:not(:first-child) {
-    margin-top: .5rem;
-}
-
-.local-account ::deep .local-account-form input {
-    width: 100%;
-    border: 1px solid var(--border);
-    border-radius: .5rem;
-    padding: .6rem .75rem;
-    background: var(--bg-elevated);
-    color: var(--text);
-}
-
-.local-account-error {
+.local-account label {
+    font-size: .9rem;
     font-weight: 600;
-    margin-block: .25rem;
+}
+
+.local-account label:not(:first-child) {
+    margin-top: .6rem;
+}
+
+.local-account ::deep input {
+    width: 100%;
+    padding: .65rem .8rem;
+    min-height: 2.8rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.35;
+}
+
+.local-account ::deep input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.local-account small {
+    color: var(--text-muted);
+}
+
+.local-account .btn {
+    margin-top: .75rem;
+    min-height: 2.8rem;
+}
+
+.local-account ::deep .validation-errors,
+.local-account .local-account-error {
+    color: var(--danger);
+    margin: .25rem 0 0;
+    font-weight: 500;
+    font-size: .88rem;
+}
+
+.local-account-switch {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+    text-align: center;
+}
+
+.local-account-switch a {
+    font-weight: 600;
+}
+
+.local-account-guest {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .35rem 1.2rem;
+    margin: 1.2rem 1rem 2rem;
+    font-size: .88rem;
+}
+
+.local-account-guest a {
+    color: var(--text-muted);
+}
+
+.local-account-guest a:hover,
+.local-account-switch a:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: .2em;
 }

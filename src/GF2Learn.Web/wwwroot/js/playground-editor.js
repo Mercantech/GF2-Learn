@@ -238,17 +238,11 @@ window.gf2Playground = {
 
       var data = await response.json();
       if (!data || typeof data.formatted !== "string") return false;
+      // Input may have changed while the formatter was running.
+      if (this.editors[elementId] !== editor || editor.getValue() !== code) return false;
       if (data.formatted === code) return true;
 
-      var fullRange = model.getFullModelRange();
-      editor.pushUndoStop();
-      editor.executeEdits("format", [{
-        range: fullRange,
-        text: data.formatted,
-        forceMoveMarkers: true
-      }]);
-      editor.pushUndoStop();
-      this.updateHeight(elementId);
+      this.setValue(elementId, data.formatted);
       return true;
     } catch (e) {
       console.warn("gf2 format:", e);
@@ -534,7 +528,8 @@ window.gf2Playground = {
       theme: this.resolveTheme(),
       automaticLayout: true,
       fixedOverflowWidgets: true,
-      fontFamily: "JetBrains Mono, Consolas, monospace",
+      ariaLabel: "C#-editor. Tryk Ctrl+Enter for at køre koden.",
+      fontFamily: getComputedStyle(host).getPropertyValue("--font-mono").trim(),
       fontSize: 14,
       lineHeight: 22,
       minimap: { enabled: false },
@@ -544,6 +539,8 @@ window.gf2Playground = {
       insertSpaces: true,
       readOnly: !!options.readOnly,
       lineNumbers: "on",
+      lineNumbersMinChars: 3,
+      lineDecorationsWidth: 10,
       renderLineHighlight: "line",
       padding: { top: heightOpts.paddingTop, bottom: heightOpts.paddingBottom },
       quickSuggestions: { other: true, comments: false, strings: false },
@@ -710,8 +707,15 @@ window.gf2Playground = {
 
   setValue: function (elementId, code) {
     var editor = this.editors[elementId];
-    if (!editor) return;
-    editor.setValue(code || "");
+    if (!editor || editor.getValue() === (code || "")) return;
+    // Reset, format and version changes must each be reversible with one undo.
+    editor.pushUndoStop();
+    editor.executeEdits("gf2", [{
+      range: editor.getModel().getFullModelRange(),
+      text: code || "",
+      forceMoveMarkers: true
+    }]);
+    editor.pushUndoStop();
     this.updateHeight(elementId);
   },
 
@@ -783,4 +787,11 @@ window.gf2Playground = {
   }
 
   window.addEventListener("gf2-enhanced-nav", bootPlaygroundObservers);
+
+  // The anchors first exist after WebAssembly has mounted the exercise.
+  window.addEventListener("gf2-exercise-page-ready", function () {
+    if (!/^#del-\d+$/.test(location.hash)) return;
+    var part = document.getElementById(location.hash.slice(1));
+    if (part) part.scrollIntoView({ behavior: "instant" });
+  });
 })();

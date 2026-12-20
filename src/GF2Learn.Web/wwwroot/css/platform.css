@@ -1,0 +1,254 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Rim, GF2 Learn · signature: course finder · v2.0.0 */
+/* Critique: every destination stays in reach at phone width, account details take no space until requested. */
+html, body { overflow-x: clip; }
+html { scroll-padding-block-start: calc(var(--header-h) + 1rem); }
+body { font-variant-numeric: tabular-nums; }
+h1, h2, h3 { min-width: 0; overflow-wrap: break-word; line-height: 1.25; text-wrap: balance; }
+p { text-wrap: pretty; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, summary { cursor: pointer; }
+button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
+button:disabled { opacity: .6; }
+a { color: var(--link); text-decoration: none; }
+a:hover { color: var(--accent-bright); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+h1[tabindex="-1"]:focus { outline: none; }
+.ui-icon { flex: none; display: inline-block; vertical-align: middle; }
+[hidden] { display: none !important; }
+.skip-main {
+  position: fixed;
+  inset: .5rem auto auto .5rem;
+  z-index: 100;
+  background: var(--bg-card);
+  padding: .65rem 1rem;
+  border-radius: var(--radius-sm);
+}
+.skip-main:not(:focus) { transform: translateY(-180%); }
+.app-shell, .landing-shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.app-body, .landing-main { flex: 1; min-width: 0; }
+
+.btn, .icon-action, .course-search-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: .6rem 1rem;
+  min-height: 2.625rem;
+  font: 650 .9rem/1.35 var(--font-sans);
+  cursor: pointer;
+  transition: transform .15s;
+}
+.btn:hover { text-decoration: none; }
+.btn:active:not(:disabled), .icon-action:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: var(--btn-primary-fg); }
+.btn-primary:is(:hover, :focus-visible):not(:disabled) { background: var(--accent-bright); color: var(--btn-primary-fg); }
+.btn-secondary { background: var(--bg-card); color: var(--text); border-color: var(--border-strong); }
+.btn-ghost { background: transparent; color: var(--text-muted); border-color: var(--border); }
+.btn:is(.btn-secondary, .btn-ghost):hover:not(:disabled), .course-search-button:hover {
+  background: var(--bg-hover); border-color: var(--border-strong); color: var(--text);
+}
+.btn-sm { padding: .42rem .85rem; min-height: 2.25rem; font-size: .84rem; }
+.btn-lg { min-height: 3rem; padding: .8rem 1.25rem; font-size: .96rem; border-radius: var(--radius-md); }
+.icon-action { min-height: 2.5rem; width: 2.5rem; padding: 0; background: transparent; color: var(--text-muted); }
+.icon-action:hover, .user-panel summary:hover { background: var(--bg-hover); color: var(--text); }
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.site-header-inner, .site-header-brand, .site-logo, .section-tabs, .site-header-actions, .user-menu, .user-panel summary {
+  display: flex; align-items: center;
+}
+.site-header-inner {
+  width: var(--page-width);
+  min-height: calc(var(--header-h) - 1px);
+  margin: auto;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+.site-logo, .site-logo:hover, .site-footer-gf2 { color: var(--text); white-space: nowrap; gap: .7rem; }
+.site-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  aspect-ratio: 1;
+  background: var(--accent);
+  color: var(--btn-primary-fg);
+  border-radius: var(--radius-sm);
+  font: 800 1rem var(--font-mono);
+  letter-spacing: -.08em;
+}
+.site-logo-text { font-size: 1.3rem; font-weight: 800; letter-spacing: -.045em; }
+.site-logo-accent { color: var(--accent); }
+.site-header-brand .videnscenter-branding {
+  padding-inline-start: 1.05rem;
+  margin-inline-start: 1.05rem;
+  border-left: 1px solid var(--border-strong);
+}
+.site-header-brand .videnscenter-logo--vat { width: 9.5rem; }
+.section-tabs { align-self: stretch; gap: clamp(1.25rem, 2.5vw, 2.35rem); }
+.section-tabs .tab {
+  display: flex;
+  align-items: center;
+  position: relative;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: .93rem;
+  font-weight: 650;
+}
+.section-tabs .tab:hover { color: var(--text); }
+.section-tabs .tab.active { color: var(--accent); }
+.section-tabs .active::after {
+  content: ""; position: absolute; inset: auto 0 -1px; height: 3px;
+  border-radius: var(--radius-sm); background: currentColor;
+}
+.site-header-actions, .user-menu { gap: .65rem; }
+.site-header .btn { white-space: nowrap; }
+:root[data-theme="light"] .theme-toggle-sun,
+:root:not([data-theme="light"]) .theme-toggle-moon { display: none; }
+.user-menu { position: relative; }
+.user-panel summary {
+  list-style: none;
+  gap: .35rem;
+  padding: .25rem;
+  border-radius: var(--radius-sm);
+}
+.user-panel summary::-webkit-details-marker { display: none; }
+.user-avatar {
+  display: grid;
+  place-items: center;
+  background: var(--accent-glow);
+  border-radius: 50%;
+  color: var(--accent);
+  width: 2rem;
+  aspect-ratio: 1;
+  font-weight: 750;
+  font-size: .85rem;
+}
+.user-panel-body {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .65rem);
+  display: grid;
+  padding: .5rem;
+  width: min(16rem, 85vi);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  background: var(--bg-card);
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+.user-panel-body strong, .user-panel-body a { display: flex; align-items: center; gap: .65rem; padding: .7rem; color: var(--text); }
+.user-panel-body strong { border-bottom: 1px solid var(--border); }
+.user-panel-body a:hover { background: var(--bg-hover); border-radius: var(--radius-sm); }
+.user-panel-body .btn { width: 100%; margin-top: .5rem; }
+.course-search-button {
+  background: var(--bg-card);
+  border-color: var(--border);
+  padding: .35rem .55rem;
+  min-height: 2.25rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: .84rem;
+}
+.course-search-button kbd {
+  font: 500 .7rem var(--font-sans);
+  margin-left: .95rem;
+  padding: .13rem .38rem;
+  color: var(--text-muted);
+  background: var(--bg);
+  border-radius: calc(var(--radius-sm) / 2);
+  border: 1px solid var(--border);
+}
+#course-search {
+  width: min(36rem, 94%);
+  max-width: none;
+  padding: 0;
+  margin: min(15dvh, 8rem) auto auto;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+#course-search::backdrop { background: var(--shade); }
+html:has(#course-search[open]) { overflow-y: hidden; }
+.course-search-field { display: flex; gap: .8rem; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid var(--border); }
+.course-search-field input {
+  padding: .5rem 0;
+  min-width: 0;
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+}
+.course-search-field input::placeholder { color: var(--text-dim); }
+.course-search-field input:focus { outline: none; }
+.course-search-field:focus-within { border-color: var(--accent); }
+.course-search-status { padding: 1rem 1.25rem; margin: 0; color: var(--text-muted); font-size: .84rem; }
+#search-results { overflow-y: auto; overscroll-behavior: contain; max-height: 50dvh; padding: 0 .5rem .5rem; }
+#search-results a {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: .5rem; padding: .65rem .75rem; border-radius: var(--radius-sm);
+  color: var(--text); font-weight: 600; font-size: .92rem;
+}
+#search-results a:is(:hover, :focus-visible) { background: var(--bg-hover); outline-offset: -2px; }
+#search-results small { color: var(--text-muted); font-size: .8rem; }
+.site-footer { border-top: 1px solid var(--border); }
+.site-footer-inner {
+  width: var(--page-width); margin: auto; padding: 2.5rem 0;
+  display: flex; justify-content: space-between; flex-wrap: wrap;
+  gap: 1.5rem; color: var(--text-muted); font-size: .86rem;
+}
+.site-footer-brand p { margin: .5rem 0 0; }
+.site-footer-links, .landing-vc-hero { display: grid; align-content: start; gap: .6rem; }
+.site-footer-links a { color: inherit; }
+.site-footer-links a:hover { color: var(--accent); }
+.issue-report-link { display: flex; align-items: center; gap: .4rem; }
+.landing-vc-hero .videnscenter-logo--vat { width: 13rem; }
+@media (max-width: 1190px) {
+  .site-header-brand .videnscenter-branding { display: none; }
+}
+@media (max-width: 950px) {
+  .course-search-button { background: transparent; border: 0; min-height: 2.5rem; }
+  .course-search-button :is(span,kbd) { display: none; }
+  .section-tabs { gap: 1rem; }
+  .site-header-actions { gap: .25rem; }
+}
+@media (max-width: 760px) {
+  .site-header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; }
+  .site-header-actions, .site-header-brand { height: 3.75rem; }
+  .section-tabs { grid-row: 2; grid-column: 1 / -1; height: calc(2.75rem - 1px); justify-content: space-between; gap: .35rem; }
+  .section-tabs .tab { font-size: .86rem; }
+  .user-panel-body { z-index: 1; }
+  .site-logo { gap: .45rem; }
+  .site-logo-text { font-size: 1.12rem; }
+  .site-logo-mark { width: 1.9rem; font-size: .88rem; }
+  .user-menu .btn { padding-inline: .7rem; }
+  .user-menu .btn .ui-icon { display: none; }
+  .site-footer-inner { display: grid; grid-template-columns: auto auto; justify-content: start; }
+  .site-footer-brand, .landing-vc-hero { grid-column: 1 / -1; }
+  .course-search-field { padding-inline: .6rem; gap: .4rem; }
+}
+@media (max-width: 375px) {
+  .site-header-actions { gap: 0; }
+  .section-tabs .tab { font-size: .77rem; }
+  .site-logo-text { font-size: 1rem; }
+  .site-logo-mark { width: 1.7rem; }
+  .site-footer-inner { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

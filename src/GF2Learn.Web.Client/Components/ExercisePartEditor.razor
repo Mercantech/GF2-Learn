@@ -13,14 +13,12 @@
                     InitialCode="@InitialCode"
                     SavedCode="@SavedCode"
                     WrapExerciseMethod="false"
-                    Title="Skriv din løsning her"
+                    Title="Din løsning"
                     RunLabel="Kør"
                     ResetLabel="Nulstil"
-                    EmptyOutputHint="Skriv koden efter // TODO-linjen og tryk Kør (Ctrl+Enter)."
+                    EmptyOutputHint="Skriv din løsning ved // TODO. Kør med Ctrl+Enter."
                     RootClass="exercise-ide-playground"
                     EditorHostClass="playground-editor-host-exercise"
-                    ShowCopyButton="false"
-                    UseIconToolbar="true"
                     EnableCtrlSave="true"
                     OnCtrlSave="SaveAsync">
     <ToolbarActions>
@@ -36,38 +34,25 @@
             }
             else
             {
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 6H3" />
-                    <path d="M15 12H3" />
-                    <path d="M17 18H3" />
-                    <path d="M18 9l3 3-3 3" />
-                </svg>
+                <UiIcon Name="indent-increase" />
             }
+            <span class="playground-tool-label">Formatér</span>
         </button>
         <button type="button"
-                class="playground-icon-btn playground-icon-btn-save @(_saved ? "playground-icon-btn-saved" : "")"
+                class="playground-icon-btn playground-icon-btn-save"
                 disabled="@(_saving || !_editorReady)"
-                title="@GetSaveTitle()"
-                aria-label="@GetSaveTitle()"
+                title="Gem løsning (Ctrl+S)"
+                aria-keyshortcuts="Control+S Meta+S"
                 @onclick="SaveAsync">
             @if (_saving)
             {
                 <span class="gf2-spinner" aria-hidden="true"></span>
             }
-            else if (_saved)
-            {
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 6 9 17l-5-5" />
-                </svg>
-            }
             else
             {
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                    <polyline points="17 21 17 13 7 13 7 21" />
-                    <polyline points="7 3 7 8 15 8" />
-                </svg>
+                <UiIcon Name="save" />
             }
+            <span>Gem</span>
         </button>
     </ToolbarActions>
     <Footer>
@@ -76,12 +61,15 @@
                 @if (_versions.Count > 0)
                 {
                     <div class="exercise-ide-bar-group">
-                        <label class="exercise-ide-bar-label" for="@_versionSelectId">Version</label>
+                        <label class="exercise-ide-bar-label" for="@_versionSelectId"><UiIcon Name="history" /> Hent</label>
                         <select id="@_versionSelectId"
                                 class="exercise-ide-bar-select"
-                                disabled="@(_versionLoading || !_editorReady || _versions.Count < 2)"
+                                aria-label="Hent gemt version"
+                                title="Hent en gemt version. Fortryd i editoren med Ctrl+Z."
+                                disabled="@(_saving || _versionLoading || !_editorReady)"
                                 @bind="_selectedVersionKey"
                                 @bind:after="OnVersionSelectedAfterBindAsync">
+                            <option value="">Gemt kode (@_versions.Count)</option>
                             @for (var i = 0; i < _versions.Count; i++)
                             {
                                 var version = _versions[i];
@@ -104,7 +92,7 @@
                             class="exercise-ide-bar-btn exercise-ide-bar-btn-vatson"
                             disabled="@(!_aiEnabled || _aiBusy)"
                             title="@_aiStatusHint"
-                            aria-label="Vatson tip"
+                            aria-label="Få et tip fra Vatson"
                             @onclick="GetHintAsync">
                         @if (_aiHintLoading)
                         {
@@ -114,14 +102,14 @@
                         else
                         {
                             <img class="vatson-inline-icon" src="@VatsonImages.ForVariant("hint")" width="22" height="22" alt="" aria-hidden="true" />
-                            <span>Vatson tip</span>
+                            <span>Få et tip</span>
                         }
                     </button>
                     <button type="button"
                             class="exercise-ide-bar-btn exercise-ide-bar-btn-vatson"
                             disabled="@(!_aiEnabled || _aiBusy)"
                             title="@_aiStatusHint"
-                            aria-label="Vatson tjek løsning"
+                            aria-label="Tjek løsning med Vatson"
                             @onclick="CheckSolutionAsync">
                         @if (_aiCheckLoading)
                         {
@@ -136,23 +124,26 @@
                     </button>
                 </div>
             </div>
+            @if (!string.IsNullOrEmpty(_versionStatus))
+            {
+                <span class="exercise-version-status" role="status"><UiIcon Name="check" /> @_versionStatus</span>
+            }
             @if (!string.IsNullOrWhiteSpace(_formatError))
             {
-                <span class="exercise-ide-save-error">@_formatError</span>
+                <span class="exercise-ide-save-error" role="alert">@_formatError</span>
             }
             @if (!string.IsNullOrWhiteSpace(_saveError))
             {
-                <span class="exercise-ide-save-error">@_saveError</span>
+                <span class="exercise-ide-save-error" role="alert">@_saveError</span>
             }
             @if (!string.IsNullOrWhiteSpace(_aiError))
             {
-                <span class="exercise-ide-save-error">@_aiError</span>
+                <span class="exercise-ide-save-error" role="alert">@_aiError</span>
             }
-            @if (_aiRequiresLogin)
+            @if (_aiRequiresLogin || IsGuest)
             {
-                <span class="exercise-ide-save-error">
-                    Log ind for at bruge Vatson.
-                    <a href="@LoginUrl">Log ind</a>
+                <span class="exercise-ide-login">
+                    <a href="@LoginUrl" data-enhance-nav="false">Log ind</a> for at gemme@(_aiRequiresLogin ? " og bruge Vatson" : "").
                 </span>
             }
         </div>
@@ -183,12 +174,13 @@
     [Parameter, EditorRequired] public string InitialCode { get; set; } = "";
     [Parameter] public string? SavedCode { get; set; }
     [Parameter] public bool IsVerified { get; set; }
+    [Parameter] public bool IsGuest { get; set; }
     [Parameter] public EventCallback OnSaved { get; set; }
     [Parameter] public EventCallback OnVerified { get; set; }
 
     private CodePlaygroundCore? _editor;
     private readonly string _versionSelectId = $"ver-{Guid.NewGuid():N}";
-    private bool _saved;
+    private string? _versionStatus;
     private bool _saving;
     private bool _formatting;
     private bool _versionLoading;
@@ -216,13 +208,12 @@
 
     protected override void OnParametersSet()
     {
-        _saved = !string.IsNullOrWhiteSpace(SavedCode) || _versions.Count > 0;
         _isVerified = IsVerified;
     }
 
     protected override async Task OnInitializedAsync()
     {
-        await Task.WhenAll(RefreshAiStatusAsync(), LoadVersionsAsync());
+        await Task.WhenAll(RefreshAiStatusAsync(), IsGuest ? Task.CompletedTask : LoadVersionsAsync());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -482,7 +473,7 @@
             _editor.LastConsoleOutput);
     }
 
-    private async Task LoadVersionsAsync(bool selectLatest = false)
+    private async Task LoadVersionsAsync()
     {
         _versionLoading = true;
         try
@@ -501,18 +492,6 @@
             _versions = loaded
                 .Where(v => v.Id > 0 && !string.IsNullOrWhiteSpace(v.AnswerText))
                 .ToList();
-
-            if (_versions.Count == 0)
-                return;
-
-            if (selectLatest
-                || string.IsNullOrEmpty(_selectedVersionKey)
-                || _versions.All(v => v.Id.ToString() != _selectedVersionKey))
-            {
-                _selectedVersionKey = _versions[0].Id.ToString(CultureInfo.InvariantCulture);
-            }
-
-            _saved = true;
         }
         catch
         {
@@ -530,6 +509,8 @@
         if (!long.TryParse(_selectedVersionKey, NumberStyles.Integer, CultureInfo.InvariantCulture, out var versionId))
             return;
 
+        _selectedVersionKey = "";
+        _versionStatus = null;
         await ApplyVersionToEditorAsync(versionId);
     }
 
@@ -549,24 +530,16 @@
             return;
 
         await _editor.SetCodeAsync(version.AnswerText ?? "");
-        _saved = true;
+        _versionStatus = "Version hentet. Fortryd med Ctrl+Z i editoren.";
         _saveError = null;
         StateHasChanged();
     }
-
-    private string GetSaveTitle() => _saving
-        ? "Gemmer…"
-        : !_editorReady
-            ? "Indlæser editor…"
-            : _saved
-                ? "Gemt (Ctrl+S)"
-                : "Gem løsning (Ctrl+S)";
 
     private static string FormatVersionLabel(int index, DateTimeOffset savedAt)
     {
         var local = savedAt.ToLocalTime();
         var stamp = local.ToString("d/M HH:mm", CultureInfo.InvariantCulture);
-        return index == 0 ? $"Seneste · {stamp}" : $"v{index + 1} · {stamp}";
+        return index == 0 ? $"Seneste ({stamp})" : $"Tidligere ({stamp})";
     }
 
     private async Task FormatCodeAsync()
@@ -602,6 +575,16 @@
 
     private async Task SaveAsync()
     {
+        if (_saving)
+            return;
+
+        if (IsGuest)
+        {
+            _saveError = "Kopiér din kode, før du logger ind. Som gæst kan du kun køre koden.";
+            return;
+        }
+
+        _versionStatus = null;
         if (_editor is null)
         {
             _saveError = "Editoren er ikke klar endnu.";
@@ -638,8 +621,8 @@
                 if (saved is not null)
                     MergeSavedVersion(saved);
 
-                await LoadVersionsAsync(selectLatest: true);
-                _saved = true;
+                await LoadVersionsAsync();
+                _versionStatus = $"Version gemt kl. {DateTime.Now:HH:mm:ss}";
                 await OnSaved.InvokeAsync();
                 return;
             }
@@ -659,8 +642,8 @@
                     code);
                 if (jsOk)
                 {
-                    _saved = true;
-                    await LoadVersionsAsync(selectLatest: true);
+                    await LoadVersionsAsync();
+                    _versionStatus = $"Version gemt kl. {DateTime.Now:HH:mm:ss}";
                     await OnSaved.InvokeAsync();
                     return;
                 }
@@ -697,8 +680,6 @@
         _versions.Insert(0, saved);
         if (_versions.Count > 3)
             _versions = _versions.Take(3).ToList();
-
-        _selectedVersionKey = saved.Id.ToString(CultureInfo.InvariantCulture);
     }
 
     private static async Task<string?> ReadErrorDetailAsync(HttpResponseMessage response)
