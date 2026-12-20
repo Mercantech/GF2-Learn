@@ -69,6 +69,8 @@ if (!string.IsNullOrWhiteSpace(connectionString))
         options.UseNpgsql(connectionString));
     builder.Services.AddScoped<IKnowledgeCheckProgressService, KnowledgeCheckProgressService>();
     builder.Services.AddScoped<IExerciseProgressService, ExerciseProgressService>();
+    builder.Services.AddScoped<IReadingProgressService, ReadingProgressService>();
+    builder.Services.AddScoped<LearningDataService>();
     builder.Services.AddScoped<IAppUserService, AppUserService>();
     builder.Services.AddScoped<ILearningGroupService, LearningGroupService>();
     builder.Services.AddScoped<IPageActivityService, PageActivityService>();
@@ -166,7 +168,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    pages => pages.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
 
 var behindReverseProxy = builder.Configuration.GetValue("GF2_BEHIND_REVERSE_PROXY", false);
 if (!behindReverseProxy)
@@ -200,17 +203,23 @@ app.MapPost("/api/playground/format", async (
 
 if (!string.IsNullOrWhiteSpace(connectionString))
 {
-    var progress = app.MapGroup("/api/progress").RequireAuthorization();
+    var progress = app.MapGroup("/api/progress").RequireAuthorization()
+        .AddEndpointFilter(ProgressEndpoints.ValidatePage)
+        .AddEndpointFilter(ProgressEndpoints.SerializeWrites);
 
     progress.MapGet("/knowledge-check/{contentSlug}", async (
         string contentSlug,
         ClaimsPrincipal user,
+        ContentService content,
         IKnowledgeCheckProgressService progressService,
         CancellationToken cancellationToken) =>
     {
         var userSub = GetUserSub(user);
         if (userSub is null)
             return Results.Unauthorized();
+
+        if (content.GetCurriculum(contentSlug) is null)
+            return Results.NotFound();
 
         var answers = await progressService.GetAnswersAsync(userSub, contentSlug, cancellationToken);
         return Results.Ok(answers);
@@ -227,21 +236,26 @@ if (!string.IsNullOrWhiteSpace(connectionString))
         if (userSub is null)
             return Results.Unauthorized();
 
-        await progressService.SaveAnswerAsync(
+        var answer = await progressService.SaveAnswerAsync(
             userSub,
             request.ContentSlug,
             request.QuestionIndex,
             request.SelectedIndex,
-            request.IsCorrect,
             cancellationToken);
-        await users.TouchActivityAsync(userSub, DateTimeOffset.UtcNow, cancellationToken);
 
-        return Results.NoContent();
-    }).DisableAntiforgery();
+        if (answer is null)
+            return Results.BadRequest();
+        if (answer.SelectedIndex != request.SelectedIndex)
+            return Results.Conflict(answer);
+
+        await users.TouchActivityAsync(userSub, DateTimeOffset.UtcNow, cancellationToken);
+        return Results.Ok(answer);
+    });
 
     progress.MapDelete("/knowledge-check/{contentSlug}/{questionIndex:int}", async (
         string contentSlug,
         int questionIndex,
+        string version,
         ClaimsPrincipal user,
         IKnowledgeCheckProgressService progressService,
         CancellationToken cancellationToken) =>
@@ -250,17 +264,20 @@ if (!string.IsNullOrWhiteSpace(connectionString))
         if (userSub is null)
             return Results.Unauthorized();
 
-        if (questionIndex < 0)
-            return Results.BadRequest();
-
-        await progressService.DeleteAnswerAsync(
+        var result = await progressService.DeleteAnswerAsync(
             userSub,
             contentSlug,
             questionIndex,
+            version,
             cancellationToken);
 
-        return Results.NoContent();
-    }).DisableAntiforgery();
+        return result switch
+        {
+            QuizDeleteResult.Deleted => Results.NoContent(),
+            QuizDeleteResult.Conflict => Results.Conflict(),
+            _ => Results.BadRequest()
+        };
+    });
 
     progress.MapGet("/exercise/{contentSlug}", async (
         string contentSlug,
@@ -317,51 +334,8 @@ if (!string.IsNullOrWhiteSpace(connectionString))
         return Results.Ok(verifications);
     });
 
-    progress.MapPost("/exercise", async (
-        SaveExercisePartRequest request,
-        ClaimsPrincipal user,
-        IServiceProvider services,
-        IAppUserService users,
-        CancellationToken cancellationToken) =>
-    {
-        var userSub = GetUserSub(user);
-        if (userSub is null)
-            return Results.Unauthorized();
-
-        if (request.PartIndex < 0)
-            return Results.BadRequest();
-
-        var progressService = services.GetService<IExerciseProgressService>();
-        if (progressService is null)
-        {
-            return Results.Problem(
-                detail: "Database er ikke konfigureret (ConnectionStrings:DefaultConnection).",
-                statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
-        try
-        {
-            var saved = await progressService.SavePartAsync(
-                userSub,
-                request.ContentSlug,
-                request.PartIndex,
-                request.AnswerText,
-                cancellationToken);
-            await users.TouchActivityAsync(userSub, saved.SavedAt, cancellationToken);
-
-            return Results.Ok(saved);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Results.BadRequest(new { detail = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return Results.Problem(
-                detail: "Kunne ikke gemme opgavesvar: " + ex.Message,
-                statusCode: StatusCodes.Status500InternalServerError);
-        }
-    }).DisableAntiforgery();
+    progress.MapLearningWrites();
+    progress.MapBackups();
 
     app.MapPost("/api/activity/heartbeat", async (
         PageActivityHeartbeatRequest request,
@@ -407,7 +381,8 @@ app.MapGet("/api/exercise-ai/status", (IExerciseAiService ai, ClaimsPrincipal us
 })
     .AllowAnonymous();
 
-var exerciseAi = app.MapGroup("/api/exercise-ai").RequireAuthorization();
+var exerciseAi = app.MapGroup("/api/exercise-ai").RequireAuthorization()
+    .AddEndpointFilter(ProgressEndpoints.ValidatePage);
 
 exerciseAi.MapPost("/hint", async (
     ExerciseAiRequest request,
@@ -444,10 +419,9 @@ exerciseAi.MapPost("/hint", async (
     catch (Exception ex)
     {
         logger.LogWarning(ex, "AI hint fejlede for {Slug} del {Part}", request.ContentSlug, request.PartIndex);
-        return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status502BadGateway);
+        return Results.Problem(detail: "Vatson svarer ikke lige nu.", statusCode: StatusCodes.Status502BadGateway);
     }
 })
-.DisableAntiforgery()
 .WithRequestTimeout(TimeSpan.FromMinutes(2));
 
 exerciseAi.MapPost("/check", async (
@@ -504,10 +478,9 @@ exerciseAi.MapPost("/check", async (
     catch (Exception ex)
     {
         logger.LogWarning(ex, "AI check fejlede for {Slug} del {Part}", request.ContentSlug, request.PartIndex);
-        return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status502BadGateway);
+        return Results.Problem(detail: "Vatson svarer ikke lige nu.", statusCode: StatusCodes.Status502BadGateway);
     }
 })
-.DisableAntiforgery()
 .WithRequestTimeout(TimeSpan.FromMinutes(2));
 
 app.MapRazorComponents<App>()

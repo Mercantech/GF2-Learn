@@ -32,6 +32,7 @@
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          RequestVerificationToken: document.querySelector('meta[name="request-verification-token"]')?.content || "",
           Accept: "application/json"
         },
         body: JSON.stringify(body),
@@ -64,7 +65,7 @@
     try {
       var response = await fetch(url, {
         credentials: "include",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", RequestVerificationToken: document.querySelector('meta[name="request-verification-token"]')?.content || "" },
         signal: controller ? controller.signal : undefined
       });
       var text = await response.text();

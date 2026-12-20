@@ -66,7 +66,7 @@
             _next = chapters.SkipWhile(c => c.Slug != Item.Slug).Skip(1).FirstOrDefault();
 
             _savedPartsForHost = SavedParts
-                .Select(p => new GF2Learn.Web.Client.Models.ExercisePartAnswerDto(p.PartIndex, p.AnswerText, p.CompletedAt))
+                .Select(p => new GF2Learn.Web.Client.Models.ExercisePartAnswerDto(p.PartIndex, p.AnswerText, p.CompletedAt, p.Revision, p.IsDraft))
                 .ToList();
             _verifiedPartsForHost = VerifiedParts
                 .Select(v => new GF2Learn.Web.Client.Models.ExercisePartVerificationDto(v.PartIndex, v.IsSolved, v.VerifiedAt))

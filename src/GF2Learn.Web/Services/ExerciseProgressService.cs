@@ -6,12 +6,8 @@ namespace GF2Learn.Web.Services;
 
 public interface IExerciseProgressService
 {
-    Task<ExercisePartVersionDto> SavePartAsync(
-        string userSub,
-        string contentSlug,
-        int partIndex,
-        string? answerText,
-        CancellationToken cancellationToken = default);
+    Task<ExercisePartVersionDto?> SavePartAsync(
+        string userSub, SaveExercisePartRequest request, bool asDraft, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ExercisePartAnswerDto>> GetAnswersAsync(
         string userSub,
@@ -42,74 +38,90 @@ public interface IExerciseProgressService
         CancellationToken cancellationToken = default);
 }
 
-public sealed class ExerciseProgressService(Gf2LearnDbContext db) : IExerciseProgressService
+public sealed class ExerciseProgressService(Gf2LearnDbContext db, ContentService content, ExerciseCatalog catalog) : IExerciseProgressService
 {
-    private const int MaxAnswerLength = 16_000;
-    private const int MaxVersionsPerPart = 3;
+    internal const int MaxAnswerLength = 16_000;
+    internal const int MaxVersionsPerPart = 10;
 
-    public async Task<ExercisePartVersionDto> SavePartAsync(
-        string userSub,
-        string contentSlug,
-        int partIndex,
-        string? answerText,
-        CancellationToken cancellationToken = default)
+    public async Task<ExercisePartVersionDto?> SavePartAsync(
+        string userSub, SaveExercisePartRequest request, bool asDraft, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(answerText))
-            throw new InvalidOperationException("Koden er tom — skriv noget før du gemmer.");
+        var (slug, partIndex, text, revision) = request;
+        var item = content.GetExercise(slug);
+        if (item is null || partIndex < 0 || partIndex >= catalog.CountParts(item.Body))
+            throw new ArgumentException("Opgaven findes ikke.");
+        if (text is null || text.Contains('\0') || (!asDraft && string.IsNullOrWhiteSpace(text)))
+            throw new ArgumentException("Skriv kode, før du gemmer en version.");
+        if (text.Length > MaxAnswerLength)
+            throw new ArgumentException("Koden fylder mere end 16.000 tegn. Intet blev gemt.");
 
-        var text = answerText.Length > MaxAnswerLength
-            ? answerText[..MaxAnswerLength]
-            : answerText.Trim();
+        // The progress endpoint holds a per-account transaction lock through this operation.
+        var workspace = await db.ExerciseWorkspaces.FindAsync([userSub, slug, partIndex], cancellationToken);
+        var rows = await db.ExerciseAnswers.Where(a => a.UserSub == userSub
+            && a.ContentSlug == slug && a.PartIndex == partIndex).ToListAsync(cancellationToken);
+        var versions = rows.OrderByDescending(a => a.CompletedAt).ThenByDescending(a => a.Id).ToArray();
+        var last = versions.FirstOrDefault();
+        var current = workspace?.Revision ?? last?.Id ?? 0;
+        var sameVersion = last?.AnswerText == text;
 
-        var versions = await db.ExerciseAnswers
-            .Where(a => a.UserSub == userSub
-                        && a.ContentSlug == contentSlug
-                        && a.PartIndex == partIndex)
-            .OrderBy(a => a.CompletedAt)
-            .ToListAsync(cancellationToken);
+        // A retry after a lost response may already have succeeded.
+        if (workspace?.Draft == text && asDraft)
+            return new(0, text, workspace.UpdatedAt, current, true);
+        if (workspace?.Draft is null && sameVersion)
+            return new(last!.Id, text, last.CompletedAt, current);
+        if (revision != current)
+            return null;
 
-        var latest = versions.MaxBy(v => v.CompletedAt);
-        if (latest is not null && string.Equals(latest.AnswerText, text, StringComparison.Ordinal))
-            return new ExercisePartVersionDto(latest.Id, latest.AnswerText, latest.CompletedAt);
-
-        if (versions.Count >= MaxVersionsPerPart)
-            db.ExerciseAnswers.Remove(versions[0]);
-
-        var savedAt = DateTimeOffset.UtcNow;
-        var row = new ExerciseAnswer
+        var now = DateTimeOffset.UtcNow;
+        if (workspace is null)
         {
-            UserSub = userSub,
-            ContentSlug = contentSlug,
-            PartIndex = partIndex,
-            AnswerText = text,
-            CompletedAt = savedAt
-        };
+            workspace = new ExerciseWorkspace { UserSub = userSub, ContentSlug = slug, PartIndex = partIndex };
+            db.Add(workspace);
+        }
+        workspace.Revision = current + 1;
+        workspace.Draft = asDraft && !sameVersion ? text : null;
+        workspace.UpdatedAt = now;
 
-        db.ExerciseAnswers.Add(row);
+        if (!asDraft && !sameVersion)
+        {
+            db.RemoveRange(versions.Skip(MaxVersionsPerPart - 1));
+            last = new ExerciseAnswer
+            {
+                UserSub = userSub, ContentSlug = slug, PartIndex = partIndex,
+                AnswerText = text, CompletedAt = now
+            };
+            db.Add(last);
+        }
         await db.SaveChangesAsync(cancellationToken);
-
-        return new ExercisePartVersionDto(row.Id, row.AnswerText, savedAt);
+        return workspace.Draft is not null
+            ? new(0, text, now, workspace.Revision, true)
+            : new(last!.Id, text, last.CompletedAt, workspace.Revision);
     }
 
     public async Task<IReadOnlyList<ExercisePartAnswerDto>> GetAnswersAsync(
-        string userSub,
-        string contentSlug,
-        CancellationToken cancellationToken = default)
+        string userSub, string contentSlug, CancellationToken cancellationToken = default)
     {
-        var rows = await db.ExerciseAnswers
-            .AsNoTracking()
+        await using var snapshot = db.Database.IsNpgsql() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, cancellationToken)
+            : null;
+        var rows = await db.ExerciseAnswers.AsNoTracking()
             .Where(a => a.UserSub == userSub && a.ContentSlug == contentSlug)
             .ToListAsync(cancellationToken);
+        var latest = rows.OrderByDescending(a => a.CompletedAt).ThenByDescending(a => a.Id)
+            .DistinctBy(a => a.PartIndex).ToDictionary(a => a.PartIndex);
+        var workspaces = await db.ExerciseWorkspaces.AsNoTracking()
+            .Where(a => a.UserSub == userSub && a.ContentSlug == contentSlug)
+            .ToDictionaryAsync(a => a.PartIndex, cancellationToken);
 
-        return rows
-            .GroupBy(a => a.PartIndex)
-            .Select(g =>
-            {
-                var latest = g.OrderByDescending(x => x.CompletedAt).First();
-                return new ExercisePartAnswerDto(latest.PartIndex, latest.AnswerText, latest.CompletedAt);
-            })
-            .OrderBy(a => a.PartIndex)
-            .ToList();
+        return latest.Keys.Union(workspaces.Keys).Order().Select(index =>
+        {
+            var version = latest.GetValueOrDefault(index);
+            var workspace = workspaces.GetValueOrDefault(index);
+            var draft = workspace?.Draft;
+            return new ExercisePartAnswerDto(index, draft ?? version?.AnswerText,
+                draft is null ? version!.CompletedAt : workspace!.UpdatedAt,
+                workspace?.Revision ?? version!.Id, draft is not null);
+        }).ToList();
     }
 
     public async Task<IReadOnlyList<ExercisePartVersionDto>> GetPartVersionsAsync(
@@ -123,7 +135,7 @@ public sealed class ExerciseProgressService(Gf2LearnDbContext db) : IExercisePro
             .Where(a => a.UserSub == userSub
                         && a.ContentSlug == contentSlug
                         && a.PartIndex == partIndex)
-            .OrderByDescending(a => a.CompletedAt)
+            .OrderByDescending(a => a.CompletedAt).ThenByDescending(a => a.Id)
             .Take(MaxVersionsPerPart)
             .Select(a => new ExercisePartVersionDto(a.Id, a.AnswerText, a.CompletedAt))
             .ToListAsync(cancellationToken);
@@ -177,6 +189,10 @@ public sealed class ExerciseProgressService(Gf2LearnDbContext db) : IExercisePro
         bool isSolved,
         CancellationToken cancellationToken = default)
     {
+        // Acquire the account lock after the external AI request has completed.
+        await using var tx = db.Database.IsNpgsql() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        await db.LockProgressAsync(userSub, cancellationToken);
         var existing = await db.ExercisePartVerifications
             .FirstOrDefaultAsync(
                 v => v.UserSub == userSub
@@ -203,6 +219,7 @@ public sealed class ExerciseProgressService(Gf2LearnDbContext db) : IExercisePro
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        if (tx is not null) await tx.CommitAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<ExercisePartVerificationDto>> GetVerificationsAsync(

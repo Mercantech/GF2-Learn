@@ -20,6 +20,7 @@ public sealed partial class ContentPreprocessor(ContentService content)
     public string Process(string markdown, string? contentSlug = null)
     {
         var exercisePartIndex = 0;
+        var quizIndex = 0;
         return DirectiveRegex().Replace(markdown, match =>
         {
             var name = match.Groups["name"].Value;
@@ -34,7 +35,7 @@ public sealed partial class ContentPreprocessor(ContentService content)
                 "video-list" => BuildVideoList(body),
                 "related-pensum" => BuildRelatedPensum(body),
                 "exercise" => BuildExercise(args, body, contentSlug, exercisePartIndex++),
-                "knowledge-check" => BuildKnowledgeCheck(body, contentSlug),
+                "knowledge-check" => BuildKnowledgeCheck(body, contentSlug, ref quizIndex),
                 _ => match.Value
             };
         });
@@ -223,7 +224,7 @@ public sealed partial class ContentPreprocessor(ContentService content)
 
     public IReadOnlyList<string> BuildKnowledgeCheckQuestionSlides(string body, string? contentSlug)
     {
-        var questions = ParseKnowledgeCheckQuestions(body);
+        var questions = KnowledgeCheckCatalog.ParseBody(body);
         if (questions.Count == 0)
             return [];
 
@@ -244,9 +245,9 @@ public sealed partial class ContentPreprocessor(ContentService content)
         }).ToList();
     }
 
-    private static string BuildKnowledgeCheck(string body, string? contentSlug)
+    private static string BuildKnowledgeCheck(string body, string? contentSlug, ref int quizIndex)
     {
-        var questions = ParseKnowledgeCheckQuestions(body);
+        var questions = KnowledgeCheckCatalog.ParseBody(body);
         if (questions.Count == 0)
             return string.Empty;
 
@@ -258,82 +259,18 @@ public sealed partial class ContentPreprocessor(ContentService content)
         sb.Append("<p class=\"kc-progress\" hidden></p>");
 
         for (var i = 0; i < questions.Count; i++)
-            sb.Append(RenderKnowledgeCheckQuestionHtml(questions[i], i));
+            sb.Append(RenderKnowledgeCheckQuestionHtml(questions[i], quizIndex++));
 
         sb.Append("</section>\n\n");
         return sb.ToString();
     }
 
-    private sealed record KnowledgeCheckQuestion(
-        string Question,
-        IReadOnlyList<string> Options,
-        int CorrectIndex,
-        string Explanation);
-
-    private static List<KnowledgeCheckQuestion> ParseKnowledgeCheckQuestions(string body)
-    {
-        var blocks = body.Split("---", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var questions = new List<KnowledgeCheckQuestion>();
-
-        foreach (var block in blocks)
-        {
-            var lines = block.Split('\n', StringSplitOptions.TrimEntries);
-            string? question = null;
-            var options = new List<string>();
-            int? correct = null;
-            var explainLines = new List<string>();
-            var inExplanation = false;
-
-            foreach (var line in lines)
-            {
-                if (line.StartsWith("q:", StringComparison.OrdinalIgnoreCase))
-                {
-                    question = line[2..].Trim();
-                    inExplanation = false;
-                }
-                else if (line.StartsWith("correct:", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (int.TryParse(line["correct:".Length..].Trim(), out var index))
-                        correct = index;
-                    inExplanation = false;
-                }
-                else if (line.StartsWith("explain:", StringComparison.OrdinalIgnoreCase))
-                {
-                    explainLines.Add(line["explain:".Length..].Trim());
-                    inExplanation = true;
-                }
-                else if (inExplanation)
-                {
-                    explainLines.Add(line);
-                }
-                else if (line.StartsWith("- "))
-                {
-                    options.Add(line[2..].Trim());
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(question) || options.Count == 0 || correct is null)
-                continue;
-
-            if (correct < 0 || correct >= options.Count)
-                continue;
-
-            questions.Add(new KnowledgeCheckQuestion(
-                question,
-                options,
-                correct.Value,
-                string.Join("\n", explainLines)));
-        }
-
-        return questions;
-    }
-
-    private static string RenderKnowledgeCheckQuestionHtml(KnowledgeCheckQuestion parsed, int questionIndex)
+    private static string RenderKnowledgeCheckQuestionHtml(QuizQuestion parsed, int questionIndex)
     {
         var sb = new StringBuilder();
-        sb.Append($"<div class=\"kc-question\" data-correct=\"{parsed.CorrectIndex}\" data-question-index=\"{questionIndex}\">");
+        sb.Append($"<div class=\"kc-question\" id=\"quiz-{questionIndex + 1}\" data-correct=\"{parsed.CorrectIndex}\" data-question-index=\"{questionIndex}\">");
         sb.Append($"<p class=\"kc-number\">Spørgsmål {questionIndex + 1}</p>");
-        sb.Append($"<div class=\"kc-prompt\">{RenderInlineMarkdown(parsed.Question)}</div>");
+        sb.Append($"<div class=\"kc-prompt\">{RenderInlineMarkdown(parsed.Text)}</div>");
         sb.Append("<ul class=\"kc-options\">");
         for (var i = 0; i < parsed.Options.Count; i++)
             sb.Append($"<li><button type=\"button\" class=\"kc-option\" data-original-index=\"{i}\">{RenderInlineMarkdown(parsed.Options[i])}</button></li>");
@@ -342,7 +279,9 @@ public sealed partial class ContentPreprocessor(ContentService content)
         sb.Append("<p class=\"kc-verdict\"></p>");
         sb.Append($"<div class=\"kc-explanation\">{RenderInlineMarkdown(parsed.Explanation)}</div>");
         sb.Append("</div>");
-        sb.Append("<button type=\"button\" class=\"kc-reset\" hidden>Fjern svar</button>");
+        sb.Append("<div class=\"kc-sync\"><span class=\"kc-status\" role=\"status\"></span>");
+        sb.Append("<button type=\"button\" class=\"kc-retry\" hidden>Prøv igen</button>");
+        sb.Append("<button type=\"button\" class=\"kc-reset\" hidden>Fjern svar</button></div>");
         sb.Append("</div>");
         return sb.ToString();
     }

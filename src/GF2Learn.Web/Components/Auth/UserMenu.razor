@@ -19,6 +19,7 @@
                     </summary>
                     <div class="user-panel-body">
                         <strong title="@GetEmail(context.User)">@GetDisplayName(context.User)</strong>
+                        <a href="/profile/data" data-enhance-nav="false"><UiIcon Name="folder-code" /> Mine data</a>
                         <a href="/profile"><UiIcon Name="user-round" /> Min profil</a>
                         <AuthorizeView Policy="@AdminAuthorizationPolicies.Educator" Context="educatorState">
                             <NotAuthorized>

@@ -4,6 +4,7 @@
 @inject KnowledgeCheckCatalog QuizCatalog
 @inject KnowledgeCheckProgressScope QuizProgress
 @inject ExerciseProgressScope ExerciseProgress
+@inject IServiceProvider Services
 
 <article class="learning-catalog" data-learning-catalog>
     <SectionHero Title="@Title" Lead="@Lead">
@@ -16,6 +17,10 @@
     @if (!IsProject)
     {
         <Gf2Requirements />
+    }
+    @if (_readingUnavailable)
+    {
+        <p class="reading-unavailable">Læsemarkeringer er ikke tilgængelige. <a href="/curriculum" data-enhance-nav="false">Prøv igen</a></p>
     }
 
     @if (_items.Count == 0)
@@ -110,10 +115,16 @@
                                 <span class="index-order">@NavigationService.ChapterNumber(item).ToString("D2")</span>
                                 <span class="index-item-body">
                                     <strong>@title</strong>
-                                    @if (title != item.Title)
-                                    {
-                                        <span class="index-subtitle" lang="en">@item.Title</span>
-                                    }
+                                    <span class="index-annotations">
+                                        @if (title != item.Title)
+                                        {
+                                            <span class="index-subtitle" lang="en">@item.Title</span>
+                                        }
+                                        @if (!IsExercise && _readChapters.Contains(item.Slug))
+                                        {
+                                            <span class="index-reading"><UiIcon Name="book-open" Size="14" /> Læst</span>
+                                        }
+                                    </span>
                                 </span>
                                 @if (required)
                                 {
@@ -125,7 +136,7 @@
                                 <span class="index-meta">
                                     @if (progress.Done > 0)
                                     {
-                                        <span>@progress.Done af @progress.Total @(IsExercise ? "løst" : "besvaret")</span>
+                                        <span>@(IsExercise ? $"{progress.Done} af {progress.Total} løst" : $"Quiz {progress.Done} af {progress.Total}")</span>
                                     }
                                     else if (IsExercise)
                                     {
@@ -139,7 +150,8 @@
                                 </span>
                                 @if (isComplete)
                                 {
-                                    <span class="index-check" role="img" aria-label="Fuldført" title="Fuldført"><UiIcon Name="check" /></span>
+                                    var completed = IsExercise ? "Fuldført" : "Quiz besvaret";
+                                    <span class="index-check" role="img" aria-label="@completed" title="@completed"><UiIcon Name="check" /></span>
                                 }
                                 else
                                 {
@@ -163,6 +175,8 @@
     private List<ContentItem> _items = [];
     private readonly Dictionary<string, IReadOnlyList<ExercisePageBuilder.Part>> _parts = [];
     private readonly Dictionary<string, (int Done, int Total)> _progress = [];
+    private IReadOnlyList<string> _readChapters = [];
+    private bool _readingUnavailable;
     private bool IsExercise => Section == ContentSectionType.Exercises;
     private bool IsProject => Section == ContentSectionType.Projects;
     private string SearchLabel => IsExercise ? "Søg i kapitler og opgaver" : $"Søg i {Title.ToLowerInvariant()}";
@@ -201,6 +215,9 @@
         }
         else if (signedIn)
         {
+            var read = await ReadingToggle.LoadAsync(Services, sub!, HttpContextAccessor.HttpContext!.RequestAborted);
+            _readChapters = read ?? [];
+            _readingUnavailable = read is null;
             var chapters = _items.Select(item => (item.Slug, QuizCatalog.CountQuestions(item.Body))).ToList();
             var saved = await QuizProgress.TryExecuteAsync(
                 (service, ct) => service.GetCurriculumProgressAsync(sub!, chapters, ct),

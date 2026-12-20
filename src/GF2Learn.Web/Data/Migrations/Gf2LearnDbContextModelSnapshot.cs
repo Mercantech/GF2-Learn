@@ -133,6 +133,24 @@ namespace GF2Learn.Web.Data.Migrations
                     b.ToTable("app_users", (string)null);
                 });
 
+            modelBuilder.Entity("GF2Learn.Web.Models.CurriculumRead", b =>
+                {
+                    b.Property<string>("UserSub")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ContentSlug")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserSub", "ContentSlug");
+
+                    b.ToTable("curriculum_reads", (string)null);
+                });
+
             modelBuilder.Entity("GF2Learn.Web.Models.ExerciseAnswer", b =>
                 {
                     b.Property<long>("Id")
@@ -201,6 +219,35 @@ namespace GF2Learn.Web.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("exercise_part_verifications", (string)null);
+                });
+
+            modelBuilder.Entity("GF2Learn.Web.Models.ExerciseWorkspace", b =>
+                {
+                    b.Property<string>("UserSub")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ContentSlug")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("PartIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Draft")
+                        .HasMaxLength(16000)
+                        .HasColumnType("character varying(16000)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserSub", "ContentSlug", "PartIndex");
+
+                    b.ToTable("exercise_workspaces", (string)null);
                 });
 
             modelBuilder.Entity("GF2Learn.Web.Models.KnowledgeCheckAnswer", b =>

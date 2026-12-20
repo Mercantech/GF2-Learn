@@ -1,16 +1,16 @@
 @using System.Globalization
-@using System.Net
 @using System.Net.Http.Json
 @using System.Text.Json
 @using System.Text.Json.Serialization
 @using GF2Learn.Web.Client.Models
 @inject IHttpClientFactory HttpClientFactory
 @inject IJSRuntime Js
+@implements IAsyncDisposable
 
 <CodePlaygroundCore @ref="_editor"
                     @key="@($"{ContentSlug}-{PartIndex}")"
                     InitialCode="@InitialCode"
-                    SavedCode="@(_loginDraft ?? SavedCode)"
+                    SavedCode="@(_loginDraft ?? SavedPart?.AnswerText)"
                     WrapExerciseMethod="false"
                     Title="Din løsning"
                     RunLabel="Kør"
@@ -21,6 +21,7 @@
                     RootClass="exercise-ide-playground"
                     EditorHostClass="playground-editor-host-exercise"
                     EnableCtrlSave="true"
+                    OnEditorReady="EditorReadyAsync"
                     OnCtrlSave="SaveAsync">
     <ToolbarActions>
         <button type="button"
@@ -43,8 +44,8 @@
         {
             <button type="button"
                     class="playground-icon-btn playground-icon-btn-save"
-                    disabled="@(_saving || !_editorReady)"
-                    title="Gem løsning (Ctrl+S)"
+                    disabled="@(_saving || !_editorReady || _conflict)"
+                    title="Gem en version (Ctrl+S)"
                     aria-keyshortcuts="Control+S Meta+S"
                     @onclick="SaveAsync">
                 @if (_saving)
@@ -77,10 +78,10 @@
                                 class="exercise-ide-bar-select"
                                 aria-label="Hent gemt version"
                                 title="Hent en gemt version. Fortryd i editoren med Ctrl+Z."
-                                disabled="@(_saving || _versionLoading || !_editorReady)"
+                                disabled="@(_saving || _versionLoading || !_editorReady || _conflict)"
                                 @bind="_selectedVersionKey"
                                 @bind:after="OnVersionSelectedAfterBindAsync">
-                            <option value="">Gemt kode (@_versions.Count)</option>
+                            <option value="">Versioner (@_versions.Count)</option>
                             @for (var i = 0; i < _versions.Count; i++)
                             {
                                 var version = _versions[i];
@@ -119,9 +120,18 @@
                     <span class="exercise-stdin-note">Ret værdien efter <code>gf2-input:</code> for at teste et andet svar til <code>ReadLine()</code>.</span>
                 }
             </div>
-            @if (!string.IsNullOrEmpty(_versionStatus))
+            @if (!string.IsNullOrEmpty(_versionStatus) && _saveError is null)
             {
-                <span class="exercise-version-status" role="status"><UiIcon Name="check" /> @_versionStatus</span>
+                <span class="exercise-version-status @(_confirmed ? "confirmed" : "pending")" role="status">
+                    <UiIcon Name="@(_confirmed ? "check" : "file-code")" /> @_versionStatus
+                </span>
+            }
+            @if (_versionsUnavailable && !_versionLoading)
+            {
+                <div class="exercise-ide-save-error" role="alert">
+                    Kunne ikke hente versioner.
+                    <button type="button" disabled="@_versionLoading" @onclick="LoadVersionsAsync">Prøv igen</button>
+                </div>
             }
             @if (!string.IsNullOrWhiteSpace(_formatError))
             {
@@ -129,7 +139,17 @@
             }
             @if (!string.IsNullOrWhiteSpace(_saveError))
             {
-                <span class="exercise-ide-save-error" role="alert">@_saveError</span>
+                <div class="exercise-ide-save-error" role="alert">
+                    @_saveError
+                    @if (_conflict)
+                    {
+                        <button type="button" disabled="@_saving" @onclick="ReloadLatestAsync">Hent nyeste</button>
+                    }
+                    else if (_canRetry)
+                    {
+                        <button type="button" disabled="@_saving" @onclick="RetryAsync">Prøv igen</button>
+                    }
+                </div>
             }
             @if (!string.IsNullOrWhiteSpace(_aiError))
             {
@@ -153,12 +173,13 @@
     [Parameter, EditorRequired] public string ContentSlug { get; set; } = "";
     [Parameter] public int PartIndex { get; set; }
     [Parameter, EditorRequired] public string InitialCode { get; set; } = "";
-    [Parameter] public string? SavedCode { get; set; }
+    [Parameter] public ExercisePartAnswerDto? SavedPart { get; set; }
     [Parameter] public string Tip { get; set; } = "";
     [Parameter] public string Test { get; set; } = "";
     [Parameter] public string ExpectedOutput { get; set; } = "";
     [Parameter] public bool IsGuest { get; set; }
     [Parameter] public EventCallback OnVerified { get; set; }
+    [Parameter] public EventCallback<bool> OnSaveFailed { get; set; }
 
     private bool _tipOpen;
     private string? _loginDraft;
@@ -166,8 +187,16 @@
     private readonly string _versionSelectId = $"ver-{Guid.NewGuid():N}";
     private string? _versionStatus;
     private bool _saving;
+    private bool _confirmed;
+    private bool _canRetry;
+    private bool _retryVersion;
+    private bool _conflict;
+    private bool _versionsUnavailable;
+    private string? _verificationToken;
+    private DotNetObjectReference<ExercisePartEditor>? _owner;
     private bool _formatting;
     private bool _versionLoading;
+    private int _versionsRequest;
     private string? _saveError;
     private string? _formatError;
     private List<ExercisePartVersionDto> _versions = [];
@@ -190,32 +219,33 @@
 
     private void ClearFeedback()
     {
-        _aiHint = _aiError = _saveError = _formatError = _versionStatus = null;
+        _aiHint = _aiError = _formatError = null;
+        if (IsGuest) _saveError = null;
         _aiCheck = null;
     }
 
     protected override async Task OnInitializedAsync()
     {
         if (IsGuest) return;
-        _loginDraft = ((IJSInProcessRuntime)Js).Invoke<string?>("gf2ExercisePage.takeDraft", ContentSlug, PartIndex);
-        if (_loginDraft is not null)
-            _versionStatus = "Kladde fra før login. Vælg Gem for at beholde den.";
+        var browser = (IJSInProcessRuntime)Js;
+        _verificationToken = browser.Invoke<string?>("gf2ExerciseProgress.verificationToken");
+        _loginDraft = browser.Invoke<string?>("gf2ExercisePage.takeDraft", ContentSlug, PartIndex);
+        SetStatus(InitialStatus);
         await Task.WhenAll(RefreshAiStatusAsync(), LoadVersionsAsync());
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private async Task EditorReadyAsync()
     {
-        if (_editor is null)
+        if (_editor is null) return;
+        if (IsGuest)
+        {
+            _editorReady = true;
             return;
-
-        var ready = await _editor.WaitForEditorReadyAsync();
-        if (ready == _editorReady)
-            return;
-
-        _editorReady = ready;
-        if (ready && _loginDraft is not null)
-            await _editor.WatchChangesAsync();
-        StateHasChanged();
+        }
+        _owner ??= DotNetObjectReference.Create(this);
+        _editorReady = await Js.InvokeAsync<bool>("gf2ExerciseProgress.track",
+            _editor.EditorId, _owner, ContentSlug, PartIndex, SavedPart?.Revision ?? 0,
+            _loginDraft ?? SavedPart?.AnswerText ?? InitialCode, InitialStatus);
     }
 
     private async Task RefreshAiStatusAsync()
@@ -256,8 +286,7 @@
             }
 
             var payload = new ExerciseAiRequestPayload(ContentSlug, PartIndex, code, _editor.ConsoleFor(code));
-            var response = await PostAiAsync(check ? "gf2ExerciseAi.postCheck" : "gf2ExerciseAi.postHint", payload)
-                ?? await PostAiViaHttpAsync(check ? "/api/exercise-ai/check" : "/api/exercise-ai/hint", payload);
+            var response = await PostAiAsync(check ? "gf2ExerciseAi.postCheck" : "gf2ExerciseAi.postHint", payload);
             var current = code == await _editor.GetCodeAsync();
             if (response is { Ok: true })
             {
@@ -309,26 +338,6 @@
         }
     }
 
-    private async Task<AiPostEnvelope?> PostAiViaHttpAsync(string path, ExerciseAiRequestPayload payload)
-    {
-        try
-        {
-            var client = HttpClientFactory.CreateClient("GF2LearnApi");
-            using var response = await client.PostAsJsonAsync(path, payload);
-            var body = await response.Content.ReadAsStringAsync();
-            return new AiPostEnvelope
-            {
-                Ok = response.IsSuccessStatusCode,
-                Status = (int)response.StatusCode,
-                Body = body
-            };
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
     private static bool TryParseBody<T>(string? body, out T? value)
     {
         value = default;
@@ -348,23 +357,25 @@
 
     private async Task LoadVersionsAsync()
     {
+        var request = ++_versionsRequest;
         _versionLoading = true;
+        _versionsUnavailable = true;
         try
         {
-            var client = HttpClientFactory.CreateClient("GF2LearnApi");
-            var response = await client.GetAsync(
+            using var client = HttpClientFactory.CreateClient("GF2LearnApi");
+            client.DefaultRequestHeaders.Add("RequestVerificationToken", _verificationToken);
+            using var response = await client.GetAsync(
                 $"/api/progress/exercise/{Uri.EscapeDataString(ContentSlug)}/parts/{PartIndex}/versions");
 
             if (!response.IsSuccessStatusCode)
                 return;
 
             var loaded = await response.Content.ReadFromJsonAsync<List<ExercisePartVersionDto>>(JsonOpts);
-            if (loaded is null || loaded.Count == 0)
-                return;
-
+            if (loaded is null || request != _versionsRequest) return;
             _versions = loaded
                 .Where(v => v.Id > 0 && !string.IsNullOrWhiteSpace(v.AnswerText))
                 .ToList();
+            _versionsUnavailable = false;
         }
         catch
         {
@@ -372,8 +383,11 @@
         }
         finally
         {
-            _versionLoading = false;
-            StateHasChanged();
+            if (request == _versionsRequest)
+            {
+                _versionLoading = false;
+                StateHasChanged();
+            }
         }
     }
 
@@ -383,7 +397,6 @@
             return;
 
         _selectedVersionKey = "";
-        _versionStatus = null;
         await ApplyVersionToEditorAsync(versionId);
     }
 
@@ -403,17 +416,14 @@
             return;
 
         await _editor.SetCodeAsync(version.AnswerText ?? "");
-        await _editor.WatchChangesAsync();
-        _versionStatus = "Version hentet. Fortryd med Ctrl+Z.";
-        _saveError = null;
         StateHasChanged();
     }
 
     private static string FormatVersionLabel(int index, DateTimeOffset savedAt)
     {
         var local = savedAt.ToLocalTime();
-        var stamp = local.ToString("d/M HH:mm", CultureInfo.InvariantCulture);
-        return index == 0 ? $"Seneste ({stamp})" : $"Tidligere ({stamp})";
+        var stamp = local.ToString("d/M HH:mm:ss", CultureInfo.InvariantCulture);
+        return index == 0 ? $"Seneste ({stamp})" : $"{index + 1}. {stamp}";
     }
 
     private async Task FormatCodeAsync()
@@ -447,127 +457,100 @@
         }
     }
 
+    private string InitialStatus => _loginDraft is not null ? "login" :
+        SavedPart is null ? "ready" : SavedPart.IsDraft ? "draft" : "version";
+
+    private void SetStatus(string state)
+    {
+        _confirmed = state is "draft" or "version";
+        _versionStatus = state switch
+        {
+            "dirty" => "Ændringer er ikke gemt endnu",
+            "savingDraft" => "Gemmer kladde…",
+            "savingVersion" => "Gemmer version…",
+            "draft" => "Kladde gemt automatisk",
+            "version" => "Version gemt",
+            "login" => "Kladde fra før login. Vælg Gem for at beholde den.",
+            _ => null
+        };
+    }
+
+    [JSInvokable]
+    public async Task ProgressChangedAsync(string state, int status)
+    {
+        var hadError = _saveError is not null;
+        var failed = state is "draftError" or "versionError";
+        _conflict = failed && status == 409;
+        _canRetry = failed && status is not (409 or 413 or 422);
+        _retryVersion = state == "versionError";
+        _saveError = !failed ? null : status switch
+        {
+            409 => "Koden er ændret et andet sted. Hent nyeste, og brug Ctrl+Z for at få din egen kode tilbage.",
+            400 or 401 or 403 => "Koden blev ikke gemt. Kopiér den, før du genindlæser siden og logger ind igen.",
+            413 => "Koden er ikke gemt. Forkort den til højst 16.000 tegn.",
+            422 => "Skriv kode, før du gemmer en version.",
+            _ => _retryVersion ? "Versionen blev ikke gemt." : "Kladden blev ikke gemt."
+        };
+        SetStatus(state);
+        if (failed != hadError) await OnSaveFailed.InvokeAsync(failed);
+        StateHasChanged();
+    }
+
     private async Task SaveAsync()
     {
-        if (_saving)
-            return;
-
+        if (_saving || _conflict || _editor is null) return;
         if (IsGuest)
         {
             _saveError = "Vælg Log ind for at gemme din kode.";
             return;
         }
-
-        _versionStatus = null;
-        if (_editor is null)
-        {
-            _saveError = "Editoren er ikke klar endnu.";
-            return;
-        }
-
-        if (!await _editor.WaitForEditorReadyAsync())
-        {
-            _saveError = "Editoren indlæses stadig — vent et øjeblik og prøv igen.";
-            return;
-        }
-
         _saving = true;
-        _saveError = null;
-        StateHasChanged();
-
         try
         {
-            var code = await _editor.GetCodeAsync();
-            if (string.IsNullOrWhiteSpace(code.Trim()))
-            {
-                _saveError = "Skriv noget kode før du gemmer.";
-                return;
-            }
-
-            var client = HttpClientFactory.CreateClient("GF2LearnApi");
-            using var response = await client.PostAsJsonAsync(
-                "/api/progress/exercise",
-                new SaveExercisePartPayload(ContentSlug, PartIndex, code));
-
-            if (response.IsSuccessStatusCode)
-            {
-                var saved = await response.Content.ReadFromJsonAsync<ExercisePartVersionDto>(JsonOpts);
-                if (saved is not null)
-                    MergeSavedVersion(saved);
-
+            if (await Js.InvokeAsync<bool>("gf2ExerciseProgress.saveVersion", _editor.EditorId))
                 await LoadVersionsAsync();
-                _versionStatus = code == await _editor.GetCodeAsync() ? $"Gemt kl. {DateTime.Now:HH:mm}" : "Tidligere kode gemt.";
-                return;
-            }
-
-            if (response.StatusCode == HttpStatusCode.BadRequest)
-            {
-                _saveError = await ReadErrorDetailAsync(response) ?? "Kunne ikke gemme løsningen.";
-                return;
-            }
-
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                var jsOk = await Js.InvokeAsync<bool>(
-                    "gf2ExerciseProgress.savePart",
-                    ContentSlug,
-                    PartIndex,
-                    code);
-                if (jsOk)
-                {
-                    await LoadVersionsAsync();
-                    _versionStatus = code == await _editor.GetCodeAsync() ? $"Gemt kl. {DateTime.Now:HH:mm}" : "Tidligere kode gemt.";
-                    return;
-                }
-            }
-
-            _saveError = response.StatusCode == HttpStatusCode.Unauthorized
-                ? "Log ind igen for at gemme."
-                : "Kunne ikke gemme. Prøv igen om lidt.";
         }
-        catch (Exception)
+        catch (JSException)
         {
-            _saveError = "Kunne ikke gemme — netværksfejl. Prøv igen.";
+            await ProgressChangedAsync("versionError", 0);
         }
         finally
         {
             _saving = false;
-            StateHasChanged();
         }
     }
 
-    private void MergeSavedVersion(ExercisePartVersionDto saved)
+    private async Task RetryAsync()
     {
-        if (string.IsNullOrWhiteSpace(saved.AnswerText))
-            return;
-
-        _versions.RemoveAll(v => v.Id == saved.Id);
-        _versions.Insert(0, saved);
-        if (_versions.Count > 3)
-            _versions = _versions.Take(3).ToList();
+        if (_retryVersion) await SaveAsync();
+        else if (_editor is not null)
+            await Js.InvokeVoidAsync("gf2ExerciseProgress.retryDraft", _editor.EditorId);
     }
 
-    private static async Task<string?> ReadErrorDetailAsync(HttpResponseMessage response)
+    private async Task ReloadLatestAsync()
     {
+        if (_editor is null || _saving) return;
+        _saving = true;
         try
         {
-            var body = await response.Content.ReadAsStringAsync();
-            if (string.IsNullOrWhiteSpace(body))
-                return null;
-
-            using var doc = JsonDocument.Parse(body);
-            if (doc.RootElement.TryGetProperty("detail", out var detail))
-                return detail.GetString();
+            if (await Js.InvokeAsync<bool>("gf2ExerciseProgress.reload", _editor.EditorId))
+                await LoadVersionsAsync();
+            else
+                _saveError = "Kunne ikke hente nyeste kode. Din kode er stadig i editoren.";
         }
-        catch
+        finally
         {
-            // ignore parse errors
+            _saving = false;
         }
-
-        return null;
     }
 
-    private sealed record SaveExercisePartPayload(string ContentSlug, int PartIndex, string? AnswerText);
+    public async ValueTask DisposeAsync()
+    {
+        if (_owner is null) return;
+        if (_editor is not null)
+            await Js.InvokeVoidAsync("gf2ExerciseProgress.untrack", _editor.EditorId);
+        _owner.Dispose();
+    }
     private sealed record ExerciseAiRequestPayload(string ContentSlug, int PartIndex, string StudentCode, string? ConsoleOutput);
     private sealed record ExerciseAiHintResponse(string Message);
     private sealed record ExerciseAiCheckResult(

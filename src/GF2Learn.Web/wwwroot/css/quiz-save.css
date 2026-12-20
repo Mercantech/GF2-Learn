@@ -1,0 +1,27 @@
+.knowledge-check .kc-question { scroll-margin-block-start: calc(var(--header-h) + 1rem); }
+.knowledge-check .kc-sync, .knowledge-check .kc-load-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .65rem;
+  align-items: center;
+  font: 500 .85rem/1.5 var(--font-sans);
+  color: var(--text-muted);
+}
+.knowledge-check .kc-sync:has(.kc-status:not(:empty), button:not([hidden])) { margin-top: .6rem; }
+.knowledge-check .kc-sync .kc-status { margin-inline-end: auto; }
+.knowledge-check .kc-sync .kc-reset { margin: 0; }
+.knowledge-check .kc-sync .kc-save-error, .knowledge-check .kc-load-error { color: var(--danger); }
+.knowledge-check .kc-retry {
+  border-radius: var(--radius-sm);
+  padding: .5rem .75rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.knowledge-check .kc-retry:hover { border-color: var(--accent); }
+.knowledge-check .kc-retry:focus-visible, .knowledge-check .kc-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

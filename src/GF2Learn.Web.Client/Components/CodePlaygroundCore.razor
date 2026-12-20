@@ -172,6 +172,7 @@
     [Parameter] public bool ShowOutputPanel { get; set; } = true;
     [Parameter] public bool EnableCtrlSave { get; set; }
     [Parameter] public EventCallback OnCtrlSave { get; set; }
+    [Parameter] public EventCallback OnEditorReady { get; set; }
     [Parameter] public RenderFragment? ToolbarActions { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }
 
@@ -230,8 +231,9 @@
         _ => ""
     };
 
-    private string StartupCode =>
-        string.IsNullOrWhiteSpace(SavedCode) ? InitialCode : SavedCode;
+    // An empty draft is a deliberate edit and must survive a reload.
+    private string StartupCode => SavedCode ?? InitialCode;
+    public string EditorId => _editorId;
 
     protected override void OnParametersSet()
     {
@@ -305,6 +307,9 @@
             if (ShowRunToolbar)
                 await RegisterCtrlRunAsync();
 
+            if (OnEditorReady.HasDelegate)
+                await OnEditorReady.InvokeAsync();
+
             if (Interlocked.CompareExchange(ref _compilerWarmupStarted, 1, 0) == 0)
                 _ = Runner.WarmupAsync();
         }
@@ -321,7 +326,12 @@
         if (_startupCodeApplied)
             return;
 
-        await SetCodeAsync(StartupCode);
+        // Monaco already received the exercise code during init. Reapplying it here
+        // can undo the first keystroke while the WebAssembly host is mounting.
+        if (IsExercise)
+            _syncedInitialCode = StartupCode;
+        else
+            await SetCodeAsync(StartupCode);
         _startupCodeApplied = true;
     }
 

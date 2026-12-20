@@ -1,0 +1,97 @@
+@page "/profile/data"
+@attribute [Authorize]
+
+<PageTitle>Mine data — GF2 Learn</PageTitle>
+
+<article class="my-data" data-my-data>
+    <a class="data-back" href="/profile"><UiIcon Name="arrow-left" /> Min profil</a>
+    <header class="data-header">
+        <h1>Mine data</h1>
+        <div class="data-actions">
+            <button type="button" class="btn btn-secondary" data-import disabled><UiIcon Name="arrow-up" /> Importér</button>
+            <button type="button" class="btn btn-primary" data-export disabled><UiIcon Name="download" /> Eksportér</button>
+        </div>
+    </header>
+
+    <p class="data-message" data-notice role="status">Henter dine besvarelser…</p>
+    <button class="btn btn-secondary" data-retry type="button" hidden>Prøv igen</button>
+    <div data-content hidden>
+        <div class="data-totals" role="group" aria-label="Vis gemte data">
+            @foreach (var metric in Metrics)
+            {
+                <button type="button" class="data-total" data-kind="@metric.Key" aria-pressed="false" aria-controls="saved-list">
+                    <span class="data-label"><UiIcon Name="@metric.Icon" /> @metric.Title</span>
+                    <span class="data-num"><strong></strong><span></span></span>
+                    <progress value="0" max="1" aria-hidden="true"></progress>
+                    <span class="data-detail"></span>
+                </button>
+            }
+        </div>
+
+        <section id="saved-list" aria-labelledby="data-title">
+            <div class="data-controls">
+                <h2 id="data-title">Opgaver</h2>
+                <label class="data-search"><UiIcon Name="search" /><input type="search" aria-label="Søg i gemte data" placeholder="Søg i opgaver" autocomplete="off" /></label>
+                <button class="btn btn-secondary" type="button" data-refresh title="Opdatér" aria-label="Opdatér gemte data"><UiIcon Name="refresh-cw" /></button>
+            </div>
+            <div class="data-table">
+                <div class="data-columns" aria-hidden="true"><span data-name>Opgave</span><span>Status</span><span>Senest gemt</span></div>
+                <div data-list></div>
+            </div>
+            <div class="data-empty" hidden>
+                <UiIcon Name="folder-open" Size="28" />
+                <h3></h3>
+                <p></p>
+                <a class="btn btn-secondary" data-enhance-nav="false"></a>
+            </div>
+        </section>
+        <p class="data-foot">Eksporten indeholder din kode, dine quizsvar og dine læsemarkeringer. Gem filen privat.</p>
+    </div>
+
+    <template data-row>
+        <details class="saved-entry">
+            <summary>
+                <span class="entry-name"><strong></strong><small></small></span>
+                <span class="entry-state"></span><time></time>
+                <UiIcon Name="chevron-down" />
+            </summary>
+            <div class="entry-body">
+                <div class="entry-preview"></div>
+                <a class="entry-open" data-enhance-nav="false"><span></span> <UiIcon Name="arrow-right" /></a>
+            </div>
+        </details>
+    </template>
+    <template data-code>
+        <div class="entry-tools">
+            <select aria-label="Vælg kladde eller version"></select>
+            <button class="btn btn-secondary btn-sm" type="button"><UiIcon Name="copy" /> <span>Kopiér kode</span></button>
+        </div>
+        <pre tabindex="0"><code></code></pre>
+    </template>
+
+    <dialog class="data-import" aria-labelledby="import-title">
+        <form method="dialog">
+            <div class="import-head">
+                <h2 id="import-title">Importér mine data</h2>
+                <button type="submit" class="btn btn-ghost" aria-label="Luk"><UiIcon Name="x" /></button>
+            </div>
+            <p>Vælg en uændret JSON-fil fra din konto. Du beholder dine nuværende svar og kladder.</p>
+            <label class="import-file">GF2 Learn-fil<input type="file" accept=".json,application/json" /></label>
+            <p data-result role="status"></p>
+            <dl class="import-plan" hidden></dl>
+            <div class="data-actions">
+                <button class="btn btn-secondary" type="submit">Annuller</button>
+                <button class="btn btn-primary" data-apply type="button" disabled>Importér</button>
+            </div>
+        </form>
+    </dialog>
+</article>
+
+@code {
+    private static readonly (string Key, string Title, string Icon)[] Metrics =
+    [
+        ("exercises", "Opgaver", "file-code"),
+        ("quiz", "Quizsvar", "list-checks"),
+        ("reading", "Læst pensum", "book-open")
+    ];
+}

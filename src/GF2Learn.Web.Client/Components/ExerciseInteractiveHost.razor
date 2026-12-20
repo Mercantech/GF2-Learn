@@ -49,6 +49,17 @@
         </div>
     </nav>
 
+    @if (_unsaved.Any(index => index != _active))
+    {
+        <div class="exercise-unsaved" role="alert">
+            <UiIcon Name="circle-alert" />
+            @foreach (var index in _unsaved.Where(index => index != _active).Order())
+            {
+                <a href="@Link(index)" data-enhance-nav="false">Opgave @(index + 1) er ikke gemt</a>
+            }
+        </div>
+    }
+
     @foreach (var part in Parts.Where(p => _visited.Contains(p.PartIndex)))
     {
         var index = part.PartIndex;
@@ -73,7 +84,8 @@
                                 Test="@part.Test"
                                 ExpectedOutput="@part.ExpectedOutput"
                                 IsGuest="@_isGuest"
-                                SavedCode="@(SavedParts.FirstOrDefault(p => p.PartIndex == index)?.AnswerText)"
+                                SavedPart="@(SavedParts.FirstOrDefault(p => p.PartIndex == index))"
+                                OnSaveFailed="failed => SaveFailed(index, failed)"
                                 OnVerified="() => HandleVerifiedAsync(index)" />
             @if (part.SolutionHtml.Length > 0)
             {
@@ -119,6 +131,7 @@
     private IReadOnlyList<ExercisePart> Parts => Chapter.Parts;
     private readonly HashSet<int> _visited = [];
     private readonly HashSet<int> _verified = [];
+    private readonly HashSet<int> _unsaved = [];
     private DotNetObjectReference<ExerciseInteractiveHost>? _reference;
     private bool _isGuest;
     private int _active;
@@ -137,6 +150,12 @@
     }
 
     private string Link(int index) => $"{Navigation.Uri.Split('#')[0]}#del-{index + 1}";
+
+    private void SaveFailed(int index, bool failed)
+    {
+        if (failed) _unsaved.Add(index);
+        else _unsaved.Remove(index);
+    }
 
     private int ResolvePart(string hash) =>
         hash.StartsWith("#del-", StringComparison.Ordinal) && int.TryParse(hash.AsSpan(5), out var number)

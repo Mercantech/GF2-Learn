@@ -29,6 +29,18 @@ Tryk **Ctrl+K** eller **⌘+K** for at søge på tværs af de tre sektioner. Bru
 
 Filtre og søgeord på oversigtssider følger med, når du deler adressen. Forsidens **Senest åbnet** husker den seneste indholdsside i den aktuelle fane. Det er en genvej til siden og siger intet om, hvor meget du har gennemført.
 
+## Mine data
+
+Efter login kan du åbne [Mine data](https://learn.gf2.dk/profile/data) fra profilmenuen. Vælg et nøgletal for at se de tilhørende opgaver, quizsvar eller læste kapitler.
+
+- **Opgaver** gemmer automatisk en kladde pr. delopgave. Brug **Gem** eller **Ctrl+S** til at gemme en version. Du kan se og kopiere de seneste ti versioner. Kode over 16.000 tegn afvises uden at ændre den gemte kode.
+- **Quiz** viser, når svaret er gemt. Brug **Prøv igen**, hvis forbindelsen svigter. Hold fanen åben, indtil gemningen er bekræftet.
+- **Pensum** registrerer kun kapitler, du selv markerer som læst. Du kan fortryde i kapitlet.
+
+**Eksportér** henter en læsbar JSON-fil med dine kodeversioner, kladder, godkendelser, quizsvar og læsemarkeringer. Opbevar filen privat. **Importér** viser, hvad der kan gendannes, før du bekræfter. Dubletter og ændringer, der ville overskrive eksisterende arbejde, springes over.
+
+Import kræver samme konto og adgang til installationens oprindelige Data Protection-nøgler. Bevar derfor både PostgreSQL og Docker-volumenet `dataprotection` ved flytning eller gendannelse. Forhåndsvisningen gælder i ti minutter og skal fornyes, hvis dine data ændrer sig i mellemtiden.
+
 ## Lokal udvikling
 
 Den dokumenterede Docker-opsætning starter både appen og PostgreSQL. Ved direkte udvikling med .NET 10 SDK kan du starte webprojektet fra projektroden.

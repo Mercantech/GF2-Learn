@@ -6,6 +6,7 @@
 @inject ContentService Content
 @inject IHttpContextAccessor HttpContextAccessor
 @inject KnowledgeCheckProgressScope ProgressScope
+@inject IServiceProvider Services
 
 <PageTitle>@(Item is null ? "Pensum" : NavigationService.DisplayTitle(Item)) — GF2 Learn</PageTitle>
 
@@ -15,6 +16,7 @@
 }
 else
 {
+    <CascadingValue Name="ReadChapters" Value="_readChapters">
     <SectionShell Section="ContentSectionType.Curriculum" Title="Pensum" Current="Item">
         <div class="curriculum-page"
              data-activity-content-type="curriculum"
@@ -22,21 +24,33 @@ else
             <header class="curriculum-header page-header">
                 <div class="chapter-toolbar">
                     <p class="breadcrumb"><a href="/curriculum" data-enhance-nav="false">Pensum</a> <UiIcon Name="chevron-right" /> Kapitel @NavigationService.ChapterNumber(Item)</p>
-                    <a href="/curriculum/@Slug/present" class="curriculum-present-link btn btn-secondary btn-sm" data-enhance-nav="false">
-                        <UiIcon Name="presentation" /> Præsenter som slides
-                    </a>
+                    <div class="chapter-actions">
+                        <ReadingToggle Chapter="Item" SignedIn="_signedIn" />
+                        <a href="/curriculum/@Slug/present" class="curriculum-present-link btn btn-secondary btn-sm" data-enhance-nav="false"
+                           aria-label="Præsenter som slides">
+                            <UiIcon Name="presentation" /> Slides
+                        </a>
+                    </div>
                 </div>
                 <h1>@NavigationService.DisplayTitle(Item)</h1>
                 <ContentMeta Item="Item" />
             </header>
             <LearningGoals Item="Item" />
             <MarkdownContent @key="Slug" Item="Item" />
+            <div class="chapter-reading-end">
+                <ReadingToggle Chapter="Item" SignedIn="_signedIn" />
+                @if (_signedIn)
+                {
+                    <a href="/profile/data" data-enhance-nav="false">Mine data <UiIcon Name="arrow-right" Size="16" /></a>
+                }
+            </div>
             @if (_savedAnswers.Count > 0)
             {
                 <script type="application/json" id="kc-bootstrap-@Slug">@JsonSerializer.Serialize(_savedAnswers, JsonOptions)</script>
             }
         </div>
     </SectionShell>
+    </CascadingValue>
 }
 
 @code {
@@ -48,10 +62,14 @@ else
     [Parameter] public string Slug { get; set; } = "";
     private ContentItem? Item => Content.GetCurriculum(Slug);
     private List<KnowledgeCheckAnswerDto> _savedAnswers = [];
+    private bool _signedIn;
+    private IReadOnlyList<string>? _readChapters;
 
     protected override async Task OnParametersSetAsync()
     {
         _savedAnswers = [];
+        _signedIn = false;
+        _readChapters = null;
 
         var http = HttpContextAccessor.HttpContext;
         if (http?.User.Identity?.IsAuthenticated != true)
@@ -62,6 +80,8 @@ else
         if (userSub is null)
             return;
 
+        _signedIn = true;
+        _readChapters = await ReadingToggle.LoadAsync(Services, userSub, http.RequestAborted);
         _savedAnswers = (await ProgressScope.TryExecuteAsync(
             (svc, ct) => svc.GetAnswersAsync(userSub, Slug, ct),
             fallback: (IReadOnlyList<KnowledgeCheckAnswerDto>)[])).ToList();

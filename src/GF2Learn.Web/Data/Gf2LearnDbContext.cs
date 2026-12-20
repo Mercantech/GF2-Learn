@@ -9,6 +9,8 @@ public sealed class Gf2LearnDbContext(DbContextOptions<Gf2LearnDbContext> option
 {
     public DbSet<KnowledgeCheckAnswer> KnowledgeCheckAnswers => Set<KnowledgeCheckAnswer>();
     public DbSet<ExerciseAnswer> ExerciseAnswers => Set<ExerciseAnswer>();
+    public DbSet<ExerciseWorkspace> ExerciseWorkspaces => Set<ExerciseWorkspace>();
+    public DbSet<CurriculumRead> CurriculumReads => Set<CurriculumRead>();
     public DbSet<ExercisePartVerification> ExercisePartVerifications => Set<ExercisePartVerification>();
     public DbSet<PlaygroundProject> PlaygroundProjects => Set<PlaygroundProject>();
     public DbSet<PlaygroundFile> PlaygroundFiles => Set<PlaygroundFile>();
@@ -20,6 +22,15 @@ public sealed class Gf2LearnDbContext(DbContextOptions<Gf2LearnDbContext> option
     public DbSet<PageActivitySession> PageActivitySessions => Set<PageActivitySession>();
     public DbSet<PageActivityDaily> PageActivityDaily => Set<PageActivityDaily>();
     public DbSet<PageActivityCreditGate> PageActivityCreditGates => Set<PageActivityCreditGate>();
+
+    // Every progress mutation takes this lock inside its transaction, including AI approvals.
+    // Different learners may save concurrently, also when the web app has several replicas.
+    internal async Task LockProgressAsync(string sub, CancellationToken ct)
+    {
+        if (Database.IsNpgsql())
+            await Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({sub}, 42))", ct);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +48,24 @@ public sealed class Gf2LearnDbContext(DbContextOptions<Gf2LearnDbContext> option
             entity.Property(e => e.UserSub).HasMaxLength(128).IsRequired();
             entity.Property(e => e.ContentSlug).HasMaxLength(128).IsRequired();
             entity.HasIndex(e => new { e.UserSub, e.ContentSlug, e.QuestionIndex }).IsUnique();
+        });
+
+        modelBuilder.Entity<CurriculumRead>(entity =>
+        {
+            entity.ToTable("curriculum_reads");
+            entity.HasKey(e => new { e.UserSub, e.ContentSlug });
+            entity.Property(e => e.UserSub).HasMaxLength(128);
+            entity.Property(e => e.ContentSlug).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<ExerciseWorkspace>(entity =>
+        {
+            entity.ToTable("exercise_workspaces");
+            entity.HasKey(e => new { e.UserSub, e.ContentSlug, e.PartIndex });
+            entity.Property(e => e.UserSub).HasMaxLength(128);
+            entity.Property(e => e.ContentSlug).HasMaxLength(128);
+            entity.Property(e => e.Draft).HasMaxLength(16_000);
+            entity.Property(e => e.Revision).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<ExerciseAnswer>(entity =>

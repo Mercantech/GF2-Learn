@@ -42,13 +42,19 @@
                                 <span class="sidebar-number">@NavigationService.ChapterNumber(item).ToString("D2")</span>
                             }
                             <span class="sidebar-link-text">@NavigationService.DisplayTitle(item)</span>
+                            @if (Nav.Section == ContentSectionType.Curriculum && ReadChapters is not null)
+                            {
+                                <span class="sidebar-reading" role="img" aria-label="Læst" title="Læst" hidden="@(!ReadChapters.Contains(item.Slug))">
+                                    <UiIcon Name="book-open" Size="16" />
+                                </span>
+                            }
                             @if (Gf2RequirementsCatalog.IsRequired(item))
                             {
                                 <span class="sidebar-required" role="img" aria-label="Påkrævet på GF2" title="Påkrævet på GF2"><UiIcon Name="star" /></span>
                             }
                             @if (IsItemComplete(item))
                             {
-                                <span class="sidebar-check" role="img" aria-label="Fuldført" title="@CompleteTitle(item)"><UiIcon Name="check" /></span>
+                                <span class="sidebar-check" role="img" aria-label="@CompleteTitle(item)" title="@CompleteTitle(item)"><UiIcon Name="check" /></span>
                             }
                         </a>
                     </li>
@@ -64,6 +70,7 @@
     [Parameter] public string Title { get; set; } = "Navigation";
     [Parameter] public ContentItem? Current { get; set; }
     [Parameter, EditorRequired] public string IndexHref { get; set; } = "";
+    [CascadingParameter(Name = "ReadChapters")] private IReadOnlyList<string>? ReadChapters { get; set; }
 
     [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
     [Inject] private ContentService Content { get; set; } = default!;
@@ -134,5 +141,5 @@
     private static string CompleteTitle(ContentItem item) =>
         item.Section == ContentSectionType.Exercises
             ? "Alle opgavedele løst"
-            : "Alle spørgsmål besvaret";
+            : "Quiz besvaret";
 }

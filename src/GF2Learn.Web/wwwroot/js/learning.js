@@ -88,6 +88,58 @@
             panel.scrollTop += offset - panel.clientHeight / 2;
     }
 
+    async function saveReading(button) {
+        const page = button.closest(".curriculum-page");
+        const contentSlug = page?.dataset.activityContentSlug;
+        if (!contentSlug || button.getAttribute("aria-disabled") === "true") return;
+
+        const controls = page.querySelectorAll("[data-reading-toggle]");
+        const action = button.closest(".reading-action");
+        const message = action.querySelector(".reading-message");
+        const isRead = button.getAttribute("aria-pressed") !== "true";
+        for (const control of controls) {
+            // Keep the initiating button focused while both copies are locked.
+            control.setAttribute("aria-disabled", "true");
+            control.setAttribute("aria-busy", "true");
+        }
+        for (const status of page.querySelectorAll(".reading-message")) {
+            status.textContent = "";
+            status.classList.remove("visually-hidden");
+        }
+        for (const login of page.querySelectorAll(".reading-relogin")) login.hidden = true;
+
+        try {
+            const response = await window.gf2Api.postJson("/api/progress/reading", { contentSlug, isRead }, 15000);
+            if (!page.isConnected || page.dataset.activityContentSlug !== contentSlug) return;
+            if (response.status === 401 || response.status === 403) {
+                message.textContent = "Markeringen blev ikke gemt.";
+                action.querySelector(".reading-relogin").hidden = false;
+                return;
+            }
+            if (response.status === 400) {
+                message.textContent = "Genindlæs siden, og prøv igen.";
+                return;
+            }
+            if (!response.ok || JSON.parse(response.body)?.isRead !== isRead) {
+                message.textContent = "Kunne ikke bekræfte ændringen. Tryk igen for at prøve på ny.";
+                return;
+            }
+            for (const control of controls) control.setAttribute("aria-pressed", String(isRead));
+            const active = document.querySelector('.sidebar-link[aria-current="page"]');
+            const icon = active?.querySelector(".sidebar-reading");
+            if (icon && active.dataset.curriculumSlug === contentSlug) icon.hidden = !isRead;
+            message.classList.add("visually-hidden");
+            message.textContent = isRead ? "Kapitlet er markeret som læst." : "Læsemarkeringen er fjernet.";
+        } catch {
+            message.textContent = "Kunne ikke bekræfte ændringen. Tryk igen for at prøve på ny.";
+        } finally {
+            for (const control of controls) {
+                control.removeAttribute("aria-disabled");
+                control.removeAttribute("aria-busy");
+            }
+        }
+    }
+
     function enhance() {
         const catalog = document.querySelector("[data-learning-catalog]");
         const tools = catalog?.querySelector(".catalog-tools");
@@ -133,6 +185,12 @@
     });
 
     document.addEventListener("click", event => {
+        const reading = event.target.closest("[data-reading-toggle]");
+        if (reading) {
+            saveReading(reading);
+            return;
+        }
+
         const toggle = event.target.closest(".sidebar-toggle");
         if (toggle) {
             toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));

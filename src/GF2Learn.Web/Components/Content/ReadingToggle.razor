@@ -1,0 +1,56 @@
+@using GF2Learn.Web.Auth
+@inject AppAuthStatus AuthStatus
+
+@if (!SignedIn)
+{
+    @if (AuthStatus.IsConfigured)
+    {
+        <a class="reading-login" href="@LoginUrl" data-enhance-nav="false">
+            <UiIcon Name="book-open" Size="16" /> Log ind for at markere som læst
+        </a>
+    }
+}
+else if (ReadChapters is null)
+{
+    <span class="reading-unavailable">Læsemarkeringer er ikke tilgængelige. <a href="@Chapter.Href" data-enhance-nav="false">Prøv igen</a></span>
+}
+else
+{
+    var isRead = ReadChapters.Contains(Chapter.Slug);
+    <div class="reading-action">
+        <button type="button" class="btn btn-secondary btn-sm reading-toggle" data-reading-toggle
+                aria-pressed="@(isRead ? "true" : "false")" aria-label="Markér som læst">
+            <span class="reading-mark"><UiIcon Name="book-open" Size="16" /> Markér som læst</span>
+            <span class="reading-undo"><UiIcon Name="check" Size="16" /> Læst <span>Fortryd</span></span>
+            <span class="reading-busy">Gemmer…</span>
+        </button>
+        <span class="reading-message" role="status"></span>
+        <a class="reading-relogin" href="@LoginUrl" data-enhance-nav="false" hidden>Log ind igen</a>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ContentItem Chapter { get; set; } = default!;
+    [Parameter] public bool SignedIn { get; set; }
+    [CascadingParameter(Name = "ReadChapters")] private IReadOnlyList<string>? ReadChapters { get; set; }
+
+    private string LoginUrl => AppAuthentication.LoginUrl(Chapter.Href);
+
+    // Load once per request for both controls and the sidebar. A failed read is not an empty list.
+    internal static async Task<IReadOnlyList<string>?> LoadAsync(IServiceProvider services, string sub, CancellationToken ct)
+    {
+        var progress = services.GetService<IReadingProgressService>();
+        if (progress is null)
+            return null;
+
+        try
+        {
+            return await progress.GetReadSlugsAsync(sub, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            services.GetRequiredService<ILogger<ReadingToggle>>().LogWarning(ex, "Reading progress unavailable");
+            return null;
+        }
+    }
+}

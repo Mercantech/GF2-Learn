@@ -1,15 +1,17 @@
+using System.Text.Json.Serialization;
+
 namespace GF2Learn.Web.Models;
 
 public sealed record SaveKnowledgeCheckAnswerRequest(
-    string ContentSlug,
-    int QuestionIndex,
-    int SelectedIndex,
-    bool IsCorrect);
+    [property: JsonRequired] string ContentSlug,
+    [property: JsonRequired] int QuestionIndex,
+    [property: JsonRequired] int SelectedIndex);
 
 public sealed record KnowledgeCheckAnswerDto(
     int QuestionIndex,
     int SelectedIndex,
-    bool IsCorrect);
+    bool IsCorrect,
+    string Version);
 
 public sealed record CurriculumChapterProgress(
     string ContentSlug,

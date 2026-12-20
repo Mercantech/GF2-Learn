@@ -1,438 +1,269 @@
 (function (global) {
-  function isGuest() {
-    return document.querySelector('meta[name="gf2-authenticated"]')?.content === "false";
-  }
+  const endpoint = "/api/progress/knowledge-check";
+  const meta = name => document.querySelector('meta[name="' + name + '"]')?.content;
+  const guest = () => meta("gf2-authenticated") !== "true";
+  const loads = new WeakMap();
+  class ExpiredPage extends Error {}
 
-  function showLoginHint(section) {
-    if (section.dataset.kcLoginHintShown === "1") return;
-    section.dataset.kcLoginHintShown = "1";
-    var hint = document.createElement("p");
-    hint.className = "kc-login-hint";
-    hint.textContent = "Log ind for at gemme dine svar på tværs af enheder.";
-    section.querySelector(".kc-heading").after(hint);
-  }
-
-  function apiUrl(path) {
-    var base = document.querySelector("base");
-    var href = base ? base.getAttribute("href") || "/" : "/";
-    if (!href.endsWith("/")) href += "/";
-    return href + path.replace(/^\//, "");
-  }
-
-  function normalizeAnswer(answer) {
-    return {
-      questionIndex: answer.questionIndex ?? answer.QuestionIndex,
-      selectedIndex: answer.selectedIndex ?? answer.SelectedIndex,
-      isCorrect: answer.isCorrect ?? answer.IsCorrect
-    };
-  }
-
-  function readBootstrapAnswers(contentSlug) {
-    var el = document.getElementById("kc-bootstrap-" + contentSlug);
-    if (!el || !el.textContent) return null;
-
+  // Capture the page's token when mounting, so a later account change in a
+  // different tab can never associate this selection with the new account.
+  async function request(token, method, suffix, body) {
+    if (!token) throw new ExpiredPage();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      var parsed = JSON.parse(el.textContent);
-      return Array.isArray(parsed) ? parsed : null;
-    } catch (e) {
-      console.warn("Knowledge check: kunne ikke læse gemte svar fra siden.", e);
-      return null;
+      const headers = { Accept: "application/json", RequestVerificationToken: token };
+      if (body) headers["Content-Type"] = "application/json";
+      const response = await fetch(global.gf2Api.url(endpoint + suffix), {
+        credentials: "same-origin", redirect: "error", cache: "no-store",
+        method, headers, signal: controller.signal, keepalive: method !== "GET",
+        body: body && JSON.stringify(body)
+      });
+      if (response.status === 409) return { conflict: true };
+      if ([400, 401, 403].includes(response.status)) throw new ExpiredPage();
+      if (method === "DELETE" && response.status === 204) return {};
+      if (method === "DELETE" || response.status !== 200 || !response.headers.get("content-type")?.includes("application/json"))
+        throw new Error("Intet gyldigt svar");
+      return { data: await response.json() };
+    } finally {
+      clearTimeout(timer);
     }
+  }
+
+  function loadAnswers(section, token) {
+    const slug = section.dataset.contentSlug;
+    // All quiz slides for a chapter share the same initial read.
+    const host = section.closest(".slide-deck, .curriculum-page") || section;
+    if (loads.has(host)) return loads.get(host);
+    const el = document.getElementById("kc-bootstrap-" + slug);
+    if (el) {
+      try {
+        const answers = JSON.parse(el.textContent);
+        if (Array.isArray(answers)) return Promise.resolve(answers);
+      } catch { /* Reload from the server. */ }
+    }
+    const pending = request(token, "GET", "/" + encodeURIComponent(slug))
+      .then(({ data }) => {
+        if (!Array.isArray(data)) throw new Error("Ugyldige svar");
+        return data;
+      })
+      .finally(() => loads.delete(host));
+    loads.set(host, pending);
+    return pending;
   }
 
   function shuffleOptions(question) {
-    if (question.dataset.kcShuffled === "1") return;
-    question.dataset.kcShuffled = "1";
-
-    var list = question.querySelector(".kc-options");
-    if (!list) return;
-
-    var items = Array.from(list.children);
-    for (var i = items.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var temp = items[i];
-      items[i] = items[j];
-      items[j] = temp;
+    const list = question.querySelector(".kc-options");
+    const items = Array.from(list.children);
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
     }
-
-    items.forEach(function (item) {
-      list.appendChild(item);
-    });
+    list.append(...items);
   }
 
-  function applyAnswer(question, selectedOriginalIndex, isCorrect, isPersisted) {
-    var correctOriginal = parseInt(question.dataset.correct, 10);
-    var feedback = question.querySelector(".kc-feedback");
-    var verdict = question.querySelector(".kc-verdict");
-    var resetButton = question.querySelector(".kc-reset");
-    var buttons = question.querySelectorAll(".kc-option");
+  function updateProgress(section) {
+    const questions = section.querySelectorAll(".kc-question");
+    const answered = section.querySelectorAll(".kc-answered").length;
+    if (!section.classList.contains("knowledge-check--slide")) {
+      const progress = section.querySelector(".kc-progress");
+      progress.textContent = answered + " af " + questions.length + " besvaret";
+      progress.hidden = false;
+    }
 
-    question.classList.add("kc-answered");
-    if (isPersisted) question.dataset.kcPersisted = "1";
+    // Only confirmed answers count towards the chapter checkmark.
+    if (guest()) return;
+    const slug = CSS.escape(section.dataset.contentSlug);
+    const link = document.querySelector('.sidebar-link[data-curriculum-slug="' + slug + '"]');
+    if (!link) return;
+    const complete = !document.querySelector('.knowledge-check[data-content-slug="' + slug + '"] .kc-question:not([data-kc-persisted])');
+    const mark = link.querySelector(".sidebar-check");
+    if (!complete) {
+      mark?.remove();
+    } else if (!mark) {
+      const check = document.createElement("span");
+      check.className = "sidebar-check";
+      check.setAttribute("role", "img");
+      check.setAttribute("aria-label", "Quiz besvaret");
+      check.title = "Quiz besvaret";
+      check.textContent = "✓";
+      link.append(check);
+    }
+  }
 
-    buttons.forEach(function (option) {
-      var originalIndex = parseInt(option.dataset.originalIndex, 10);
-      option.disabled = true;
-      if (originalIndex === correctOriginal) {
-        option.classList.add("kc-correct");
-        option.setAttribute("aria-label", "Rigtigt svar. " + option.textContent);
-      } else if (originalIndex === selectedOriginalIndex && !isCorrect) {
-        option.classList.add("kc-wrong");
-        option.setAttribute("aria-label", "Dit svar. " + option.textContent);
+  function wireQuestion(question, section, token, saved) {
+    const contentSlug = section.dataset.contentSlug;
+    const questionIndex = Number(question.dataset.questionIndex);
+    const correct = Number(question.dataset.correct);
+    const options = question.querySelectorAll(".kc-option");
+    const feedback = question.querySelector(".kc-feedback");
+    const verdict = question.querySelector(".kc-verdict");
+    const reset = question.querySelector(".kc-reset");
+    const retry = question.querySelector(".kc-retry");
+    const status = question.querySelector(".kc-status");
+    let selection;
+    let version;
+    let saving = false;
+
+    function announce(text, error = false) {
+      status.textContent = text;
+      status.classList.toggle("kc-save-error", error);
+    }
+
+    function display(answer, restored = false) {
+      selection = answer?.selectedIndex;
+      version = answer?.version;
+      const answered = selection !== undefined;
+      question.classList.toggle("kc-answered", answered);
+      if (version) question.dataset.kcPersisted = "1";
+      else delete question.dataset.kcPersisted;
+
+      options.forEach(option => {
+        const index = Number(option.dataset.originalIndex);
+        const right = answered && index === correct;
+        const chosen = answered && index === selection;
+        option.disabled = answered;
+        option.classList.toggle("kc-correct", right);
+        option.classList.toggle("kc-wrong", chosen && !right);
+        if (right || chosen)
+          option.setAttribute("aria-label", (chosen ? "Dit svar. " : "") + (right ? "Rigtigt svar. " : "Forkert svar. ") + option.textContent);
+        else option.removeAttribute("aria-label");
+      });
+
+      if (!restored) feedback.setAttribute("role", "status");
+      const ok = selection === correct;
+      verdict.textContent = !answered ? "" : ok ? "Det er rigtigt!" : "Ikke helt. Se det rigtige svar ovenfor.";
+      verdict.className = "kc-verdict " + (ok ? "kc-verdict-ok" : "kc-verdict-no");
+      feedback.hidden = !answered;
+      reset.hidden = !answered;
+      announce(version ? "Gemt" : "");
+      updateProgress(section);
+    }
+
+    async function sync() {
+      if (saving) return;
+      const deleting = !!version;
+      saving = true;
+      question.dataset.kcSaving = "1";
+      retry.hidden = true;
+      reset.disabled = true;
+      announce(deleting ? "Fjerner…" : "Gemmer…");
+      try {
+        const slug = "/" + encodeURIComponent(contentSlug);
+        const result = deleting
+          ? await request(token, "DELETE", slug + "/" + questionIndex + "?version=" + encodeURIComponent(version))
+          : await request(token, "POST", "", { contentSlug, questionIndex, selectedIndex: selection });
+
+        if (result.conflict) {
+          const { data } = await request(token, "GET", slug);
+          const current = data.find(a => a.questionIndex === questionIndex);
+          display(current);
+          announce(current ? "Viser det svar, der allerede er gemt." : "Svaret er fjernet på en anden enhed.");
+        } else if (deleting) {
+          display(null);
+          announce("Svar fjernet");
+          options[0].focus({ preventScroll: true });
+        } else {
+          const answer = result.data;
+          if (!answer?.version || answer.questionIndex !== questionIndex || answer.selectedIndex !== selection)
+            throw new Error("Ingen bekræftelse");
+          display(answer);
+        }
+        delete question.dataset.kcPending;
+      } catch (error) {
+        // Keep the selection and version for an idempotent retry, including when
+        // the connection dropped after the server committed the change.
+        question.dataset.kcPending = "1";
+        const message = deleting ? "Fjernelse ikke bekræftet." : "Gemning ikke bekræftet.";
+        announce(error instanceof ExpiredPage ? message + " Genindlæs siden." : message, true);
+        retry.hidden = false;
+      } finally {
+        saving = false;
+        delete question.dataset.kcSaving;
+        reset.disabled = !retry.hidden;
+      }
+    }
+
+    options.forEach(option => option.addEventListener("click", () => {
+      if (saving || selection !== undefined) return;
+      display({ selectedIndex: Number(option.dataset.originalIndex) });
+      if (token) sync();
+    }));
+    reset.addEventListener("click", () => {
+      if (saving || selection === undefined) return;
+      if (token) sync();
+      else {
+        display(null);
+        options[0].focus({ preventScroll: true });
       }
     });
-
-    verdict.textContent = isCorrect
-      ? "Det er rigtigt!"
-      : "Ikke helt. Se det rigtige svar ovenfor.";
-    verdict.className = "kc-verdict " + (isCorrect ? "kc-verdict-ok" : "kc-verdict-no");
-    feedback.hidden = false;
-    if (!isPersisted) feedback.setAttribute("role", "status");
-    if (resetButton && question.closest(".knowledge-check--slide")) {
-      resetButton.hidden = false;
-    }
+    retry.addEventListener("click", sync);
+    display(saved, true);
+    question.dataset.kcWired = "1";
   }
 
-  function clearAnswer(question, section) {
-    var feedback = question.querySelector(".kc-feedback");
-    var verdict = question.querySelector(".kc-verdict");
-    var resetButton = question.querySelector(".kc-reset");
-
-    question.classList.remove("kc-answered");
-    delete question.dataset.kcPersisted;
-
-    question.querySelectorAll(".kc-option").forEach(function (option) {
-      option.disabled = false;
-      option.removeAttribute("aria-label");
-      option.classList.remove("kc-correct", "kc-wrong");
+  async function initSection(section) {
+    if (section.dataset.kcInitialized || !section.dataset.contentSlug) return;
+    section.dataset.kcInitialized = "1";
+    const questions = section.querySelectorAll(".kc-question");
+    const canSave = !guest() && meta("gf2-activity-enabled") !== "false";
+    const token = canSave ? meta("request-verification-token") : null;
+    questions.forEach(question => {
+      shuffleOptions(question);
+      question.querySelectorAll(".kc-option").forEach(option => option.disabled = true);
     });
 
-    if (feedback) feedback.hidden = true;
-    if (verdict) {
-      verdict.textContent = "";
-      verdict.className = "kc-verdict";
-    }
-    if (resetButton) {
-      resetButton.hidden = true;
-      resetButton.disabled = false;
-      resetButton.textContent = "Fjern svar";
-    }
-
-    section.querySelectorAll(".kc-reset-error").forEach(function (error) {
-      error.remove();
-    });
-    updateProgressLabel(section);
-  }
-
-  function removeBootstrapAnswer(contentSlug, questionIndex) {
-    var el = document.getElementById("kc-bootstrap-" + contentSlug);
-    if (!el || !el.textContent) return;
-
-    try {
-      var answers = JSON.parse(el.textContent);
-      if (!Array.isArray(answers)) return;
-      el.textContent = JSON.stringify(answers.filter(function (raw) {
-        return normalizeAnswer(raw).questionIndex !== questionIndex;
-      }));
-    } catch { /* bootstrap-data er kun en optimering */ }
-  }
-
-  function deleteAnswer(contentSlug, questionIndex) {
-    return fetch(apiUrl(
-      "/api/progress/knowledge-check/" + encodeURIComponent(contentSlug) + "/" + questionIndex
-    ), {
-      method: "DELETE",
-      credentials: "include",
-      headers: { Accept: "application/json" }
-    });
-  }
-
-  function showResetError(section) {
-    if (section.querySelector(".kc-reset-error")) return;
-
-    var error = document.createElement("p");
-    error.className = "kc-login-hint kc-save-error kc-reset-error";
-    error.textContent = "Kunne ikke fjerne svaret lige nu. Prøv igen om lidt.";
-    section.querySelector(".kc-heading").after(error);
-  }
-
-  function markChapterCompleteInNav(contentSlug) {
-    if (!contentSlug) return;
-
-    document.querySelectorAll('[data-curriculum-slug="' + contentSlug + '"]').forEach(function (link) {
-      if (link.querySelector(".sidebar-check, .index-check")) return;
-
-      if (link.classList.contains("sidebar-link")) {
-        var check = document.createElement("span");
-        check.className = "sidebar-check";
-        check.setAttribute("aria-label", "Fuldført");
-        check.setAttribute("title", "Alle spørgsmål besvaret");
-        check.textContent = "✓";
-        link.appendChild(check);
+    let answers = [];
+    if (canSave) {
+      try {
+        answers = await loadAnswers(section, token);
+      } catch (reason) {
+        const expired = reason instanceof ExpiredPage;
+        const error = document.createElement("div");
+        error.className = "kc-load-error";
+        error.setAttribute("role", "alert");
+        error.textContent = expired ? "Siden er udløbet." : "Kunne ikke hente dine svar.";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "kc-retry";
+        button.textContent = expired ? "Genindlæs siden" : "Prøv igen";
+        button.addEventListener("click", () => {
+          if (expired) return global.location.reload();
+          error.remove();
+          delete section.dataset.kcInitialized;
+          initSection(section);
+        });
+        error.append(button);
+        section.querySelector(".kc-heading").after(error);
         return;
       }
-
-      if (link.classList.contains("index-item")) {
-        var arrow = link.querySelector(".index-arrow");
-        if (arrow) arrow.remove();
-        var indexCheck = document.createElement("span");
-        indexCheck.className = "index-check";
-        indexCheck.setAttribute("aria-label", "Fuldført");
-        indexCheck.setAttribute("title", "Alle spørgsmål besvaret");
-        indexCheck.textContent = "✓";
-        link.appendChild(indexCheck);
-      }
+    } else {
+      const hint = document.createElement("p");
+      hint.className = "kc-login-hint";
+      hint.textContent = guest() ? "Log ind for at gemme dine svar." : "Quizsvar kan ikke gemmes lige nu.";
+      section.querySelector(".kc-heading").after(hint);
+    }
+    questions.forEach(question => {
+      const saved = answers.find(a => a.questionIndex === Number(question.dataset.questionIndex));
+      wireQuestion(question, section, token, saved);
     });
   }
 
-  function updateProgressLabel(section) {
-    var progressEl = section.querySelector(".kc-progress");
-    if (!progressEl) return;
-
-    var total = section.querySelectorAll(".kc-question").length;
-    var answered = section.querySelectorAll(".kc-question.kc-answered").length;
-    if (total === 0) {
-      progressEl.hidden = true;
-      return;
-    }
-
-    // A quiz slide contains one question. Keep the chapter position from the renderer.
-    if (!section.classList.contains("knowledge-check--slide")) {
-      progressEl.textContent = answered + " af " + total + " besvaret";
-    }
-    progressEl.hidden = false;
-
-    if (answered === total) {
-      maybeMarkChapterComplete(section);
-    }
-  }
-
-  function maybeMarkChapterComplete(section) {
-    var contentSlug = section.dataset.contentSlug;
-    if (!contentSlug) return;
-
-    if (section.classList.contains("knowledge-check--slide")) {
-      var totalQuestions = parseInt(section.dataset.totalQuestions, 10);
-      if (!totalQuestions) return;
-
-      loadAnswers(contentSlug).then(function (answers) {
-        if (answers.length >= totalQuestions) {
-          markChapterCompleteInNav(contentSlug);
-        }
-      });
-      return;
-    }
-
-    markChapterCompleteInNav(contentSlug);
-  }
-
-  function saveAnswer(contentSlug, questionIndex, selectedOriginalIndex, isCorrect) {
-    return fetch(apiUrl("/api/progress/knowledge-check"), {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contentSlug: contentSlug,
-        questionIndex: questionIndex,
-        selectedIndex: selectedOriginalIndex,
-        isCorrect: isCorrect
-      })
-    });
-  }
-
-  function loadAnswers(contentSlug) {
-    if (isGuest()) return Promise.resolve([]);
-    return fetch(apiUrl("/api/progress/knowledge-check/" + encodeURIComponent(contentSlug)), {
-      credentials: "include",
-      headers: { Accept: "application/json" }
-    }).then(function (response) {
-      if (response.status === 401) return [];
-      if (!response.ok) return [];
-
-      var contentType = response.headers.get("content-type") || "";
-      if (contentType.indexOf("application/json") === -1) return [];
-
-      return response.json().then(function (data) {
-        return Array.isArray(data) ? data : [];
-      });
-    }).catch(function () {
-      return [];
-    });
-  }
-
-  function wireQuestion(question, section) {
-    if (question.dataset.kcWired === "1") return;
-    question.dataset.kcWired = "1";
-
-    var contentSlug = section.dataset.contentSlug;
-    var questionIndex = parseInt(question.dataset.questionIndex, 10);
-    var correctOriginal = parseInt(question.dataset.correct, 10);
-    var buttons = question.querySelectorAll(".kc-option");
-    var resetButton = question.querySelector(".kc-reset");
-
-    buttons.forEach(function (button) {
-      button.addEventListener("click", function () {
-        if (question.classList.contains("kc-answered")) return;
-
-        var selectedOriginal = parseInt(button.dataset.originalIndex, 10);
-        var isCorrect = selectedOriginal === correctOriginal;
-        applyAnswer(question, selectedOriginal, isCorrect, false);
-        updateProgressLabel(section);
-
-        if (!contentSlug) return;
-        if (isGuest()) {
-          showLoginHint(section);
-          return;
-        }
-
-        question.dataset.kcSaving = "1";
-        if (resetButton) {
-          resetButton.disabled = true;
-          resetButton.textContent = "Gemmer…";
-        }
-
-        saveAnswer(contentSlug, questionIndex, selectedOriginal, isCorrect).then(function (response) {
-          delete question.dataset.kcSaving;
-          if (resetButton) {
-            resetButton.disabled = false;
-            resetButton.textContent = "Fjern svar";
-          }
-
-          if (response.ok) {
-            question.dataset.kcPersisted = "1";
-            if (section.querySelectorAll(".kc-question:not(.kc-answered)").length === 0) {
-              maybeMarkChapterComplete(section);
-            }
-            return;
-          }
-
-          if (response.status === 401) {
-            showLoginHint(section);
-            return;
-          }
-
-          if (section.dataset.kcSaveErrorShown !== "1") {
-            section.dataset.kcSaveErrorShown = "1";
-            var errorHint = document.createElement("p");
-            errorHint.className = "kc-login-hint kc-save-error";
-            errorHint.textContent = "Kunne ikke gemme dit svar lige nu. Prøv igen om lidt.";
-            section.querySelector(".kc-heading").after(errorHint);
-          }
-        }).catch(function () {
-          delete question.dataset.kcSaving;
-          if (resetButton) {
-            resetButton.disabled = false;
-            resetButton.textContent = "Fjern svar";
-          }
-
-          if (section.dataset.kcSaveErrorShown !== "1") {
-            section.dataset.kcSaveErrorShown = "1";
-            var errorHint = document.createElement("p");
-            errorHint.className = "kc-login-hint kc-save-error";
-            errorHint.textContent = "Kunne ikke gemme dit svar lige nu. Prøv igen om lidt.";
-            section.querySelector(".kc-heading").after(errorHint);
-          }
-        });
-      });
-    });
-
-    if (resetButton && section.classList.contains("knowledge-check--slide")) {
-      resetButton.addEventListener("click", function () {
-        if (!question.classList.contains("kc-answered")) return;
-
-        if (question.dataset.kcPersisted !== "1" || !contentSlug) {
-          clearAnswer(question, section);
-          return;
-        }
-
-        resetButton.disabled = true;
-        resetButton.textContent = "Fjerner…";
-
-        deleteAnswer(contentSlug, questionIndex).then(function (response) {
-          if (!response.ok) {
-            resetButton.disabled = false;
-            resetButton.textContent = "Fjern svar";
-            showResetError(section);
-            return;
-          }
-
-          removeBootstrapAnswer(contentSlug, questionIndex);
-          clearAnswer(question, section);
-        }).catch(function () {
-          resetButton.disabled = false;
-          resetButton.textContent = "Fjern svar";
-          showResetError(section);
-        });
-      });
-    }
-  }
-
-  function restoreAnswers(section, answers) {
-    if (!answers || !answers.length) return;
-
-    answers.forEach(function (raw) {
-      var answer = normalizeAnswer(raw);
-      if (answer.questionIndex === undefined || answer.selectedIndex === undefined) return;
-
-      var question = section.querySelector('.kc-question[data-question-index="' + answer.questionIndex + '"]');
-      if (!question || question.classList.contains("kc-answered")) return;
-      applyAnswer(question, answer.selectedIndex, !!answer.isCorrect, true);
-    });
-
-    updateProgressLabel(section);
-  }
-
-  function initSection(section) {
-    if (section.dataset.kcInitialized === "1") return;
-    section.dataset.kcInitialized = "1";
-
-    var contentSlug = section.dataset.contentSlug;
-    if (!contentSlug) return;
-
-    section.querySelectorAll(".kc-question").forEach(shuffleOptions);
-
-    function finishInit(answers) {
-      restoreAnswers(section, answers);
-      if (!answers.length) updateProgressLabel(section);
-      section.querySelectorAll(".kc-question").forEach(function (question) {
-        wireQuestion(question, section);
-      });
-    }
-
-    var bootstrap = readBootstrapAnswers(contentSlug);
-    if (bootstrap) {
-      finishInit(bootstrap);
-      return;
-    }
-
-    loadAnswers(contentSlug).then(finishInit);
-  }
-
-  function initKnowledgeCheck(root) {
-    root = root || document;
+  function init(root = document) {
     root.querySelectorAll(".knowledge-check").forEach(initSection);
   }
 
-  function scheduleInit(root) {
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        initKnowledgeCheck(root);
-      });
-    });
-  }
-
-  function wire() {
-    scheduleInit(document);
-    global.addEventListener("gf2-enhanced-nav", function () {
-      scheduleInit(document);
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", wire);
-  } else {
-    wire();
-  }
-
-  global.gf2KnowledgeCheck = { init: initKnowledgeCheck };
+  global.addEventListener("online", () => {
+    document.querySelectorAll(".kc-question[data-kc-pending] .kc-retry:not([hidden])").forEach(button => button.click());
+  });
+  global.addEventListener("beforeunload", event => {
+    if (!document.querySelector(".kc-question[data-kc-saving], .kc-question[data-kc-pending]")) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+  const boot = () => requestAnimationFrame(() => init());
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  global.addEventListener("gf2-enhanced-nav", boot);
+  global.gf2KnowledgeCheck = { init };
 })(window);

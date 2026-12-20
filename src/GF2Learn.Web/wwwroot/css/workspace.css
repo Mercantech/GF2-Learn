@@ -358,6 +358,33 @@
   font-size: .85rem;
 }
 .exercise-ide-bar-group { min-width: 0; flex-wrap: wrap; gap: .5rem; }
+.exercise-version-status {
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.exercise-version-status.pending { color: var(--text-muted); }
+.exercise-unsaved, .exercise-ide-footer .exercise-ide-save-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .7rem;
+  font: 550 .875rem/1.5 var(--font-sans);
+}
+.exercise-unsaved { margin-block: .75rem; color: var(--danger); }
+.exercise-unsaved a, .exercise-ide-save-error button {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.exercise-ide-save-error button {
+  padding: .5rem 0;
+  border: none;
+  font-size: inherit;
+  background: none;
+  cursor: pointer;
+}
+.exercise-ide-save-error button:hover, .exercise-unsaved a:hover { color: var(--text); }
 .exercise-ide-bar-label, .exercise-ide-login { color: var(--text-muted); }
 .exercise-ide-bar-group :is(.exercise-ide-bar-btn, .exercise-ide-bar-select) {
   background: var(--bg-card);

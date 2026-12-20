@@ -4,16 +4,227 @@
   }
 
   function apiUrl(path) {
+    if (global.gf2Api) return global.gf2Api.url(path);
     var base = document.querySelector("base");
     var href = base ? base.getAttribute("href") || "/" : "/";
     if (!href.endsWith("/")) href += "/";
     return href + path.replace(/^\//, "");
   }
 
+  function verificationToken() {
+    return document.querySelector('meta[name="request-verification-token"]')?.content || "";
+  }
+
+  async function request(path, token, body) {
+    if (!token) return { status: 401 };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const json = body && JSON.stringify(body);
+      const response = await fetch(apiUrl(path), {
+        method: body ? "POST" : "GET",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          RequestVerificationToken: token
+        },
+        credentials: "same-origin",
+        cache: "no-store",
+        redirect: "error",
+        body: json,
+        keepalive: !!body && new Blob([json]).size <= 64000,
+        signal: controller.signal
+      });
+      if (!response.ok) return { status: response.status };
+      return { status: response.status, data: await response.json() };
+    } catch {
+      return { status: 0 };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  const editors = new Map();
+  const pending = new Set();
+  const endpoint = "/api/progress/exercise";
+
+  function beforeUnload(event) {
+    flushPending();
+    event.preventDefault();
+    event.returnValue = true;
+  }
+
+  function protect(id, needed) {
+    if (needed) pending.add(id);
+    else pending.delete(id);
+    if (pending.size) global.addEventListener("beforeunload", beforeUnload);
+    else global.removeEventListener("beforeunload", beforeUnload);
+  }
+
+  function flushPending() {
+    return Promise.all(Array.from(pending, id => editors.get(id)?.flush()));
+  }
+
+  global.addEventListener("hashchange", flushPending);
+  global.addEventListener("online", flushPending);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) flushPending();
+  });
+
+  // Let ordinary links wait for the pending draft instead of dropping the edit
+  // during enhanced navigation. A failed save keeps the unload warning active.
+  document.addEventListener("click", async event => {
+    if (!pending.size || event.defaultPrevented || event.button || event.ctrlKey ||
+      event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest("a[href]");
+    if (!link || link.target || link.hasAttribute("download") || link.origin !== location.origin ||
+      (link.pathname === location.pathname && link.search === location.search && link.hash)) return;
+    event.preventDefault();
+    const destination = link.href;
+    await flushPending();
+    location.assign(destination);
+  }, true);
+
+  function untrack(id) {
+    editors.get(id)?.dispose();
+    editors.delete(id);
+    protect(id, false);
+  }
+
+  // An editor has one revision and one writer. Manual versions capture the code
+  // at click time. Queued autosaves always take the latest available text.
+  function track(id, owner, contentSlug, partIndex, revision, initial, initialStatus) {
+    const editor = global.gf2Playground.editors[id];
+    if (!editor) return false;
+    untrack(id);
+    const token = verificationToken();
+    const normalize = code => code.replace(/\r\n?/g, "\n");
+    let confirmed = normalize(initial);
+    let confirmedStatus = initialStatus;
+    let timer, disposed = false, conflict = false, edited = false;
+    let saving = false, queuedDraft = false, queuedVersion = null;
+    let lastState, writer = Promise.resolve();
+
+    function show(state, status = 0) {
+      if (disposed || lastState === state + status) return;
+      lastState = state + status;
+      owner.invokeMethodAsync("ProgressChangedAsync", state, status).catch(() => {});
+    }
+
+    function dirty() {
+      return edited && normalize(editor.getValue()) !== confirmed;
+    }
+
+    function reconcile() {
+      if (disposed) return;
+      protect(id, conflict || saving || queuedVersion !== null || dirty());
+      if (conflict || saving || queuedVersion !== null) return;
+      if (!dirty()) {
+        clearTimeout(timer);
+        show(confirmedStatus);
+      } else {
+        show("dirty");
+        clearTimeout(timer);
+        timer = setTimeout(flush, 850);
+      }
+    }
+
+    async function write(version) {
+      if (disposed || conflict) return false;
+      const answerText = version ? queuedVersion : editor.getValue();
+      if (version) queuedVersion = null;
+      else if (!dirty()) return true;
+      const fail = status => {
+        if (status === 409) conflict = true;
+        if (!disposed) protect(id, queuedVersion !== null || dirty() || conflict);
+        show(version ? "versionError" : "draftError", status);
+        return false;
+      };
+      if (answerText.length > 16000) return fail(413);
+      if (version && !answerText.trim()) return fail(422);
+      saving = true;
+      protect(id, true);
+      show(version ? "savingVersion" : "savingDraft");
+      const { status, data } = await request(endpoint + (version ? "" : "/draft"), token,
+        { contentSlug, partIndex, answerText, revision });
+      saving = false;
+      if (disposed) return false;
+      if (!data || !Number.isSafeInteger(data.revision) || data.revision < revision ||
+          typeof data.isDraft !== "boolean" || (version && data.isDraft) ||
+          typeof data.answerText !== "string" || normalize(data.answerText) !== normalize(answerText))
+        return fail(status);
+      revision = data.revision;
+      confirmed = normalize(answerText);
+      confirmedStatus = data.isDraft ? "draft" : "version";
+      reconcile();
+      return true;
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!queuedDraft && !conflict && (dirty() || saving || queuedVersion !== null)) {
+        queuedDraft = true;
+        writer = writer.then(() => {
+          queuedDraft = false;
+          return write(false);
+        });
+      }
+      return writer;
+    }
+
+    function saveVersion() {
+      if (conflict || queuedVersion !== null) return false;
+      // Empty text is valid as a draft only. Ctrl+S must not cancel that save.
+      if (!editor.getValue().trim() && dirty()) return flush().then(() => false);
+      clearTimeout(timer);
+      queuedVersion = editor.getValue();
+      protect(id, true);
+      writer = writer.then(() => write(true));
+      return writer;
+    }
+
+    async function reload() {
+      if (!conflict) return false;
+      const local = editor.getValue();
+      const result = await request(endpoint + "/" + encodeURIComponent(contentSlug), token);
+      const current = Array.isArray(result.data) && result.data.find(row => row.partIndex === partIndex);
+      if (disposed || local !== editor.getValue() || !current ||
+        typeof current.answerText !== "string" || !Number.isSafeInteger(current.revision)) return false;
+      revision = current.revision;
+      confirmed = normalize(current.answerText);
+      confirmedStatus = current.isDraft ? "draft" : "version";
+      conflict = false;
+      queuedVersion = null;
+      global.gf2Playground.setValue(id, current.answerText);
+      reconcile();
+      return true;
+    }
+
+    function changed() {
+      edited = true;
+      clearTimeout(timer);
+      reconcile();
+      if (saving && !conflict) timer = setTimeout(flush, 850);
+    }
+
+    const listener = editor.onDidChangeModelContent(changed);
+    editors.set(id, {
+      saveVersion, flush, reload,
+      dispose() {
+        disposed = true;
+        clearTimeout(timer);
+        listener.dispose();
+      }
+    });
+    if (normalize(editor.getValue()) !== confirmed) changed();
+    return true;
+  }
+
   function normalizePart(raw) {
     return {
       partIndex: raw.partIndex ?? raw.PartIndex,
       answerText: raw.answerText ?? raw.AnswerText ?? "",
+      revision: raw.revision ?? raw.Revision ?? 0,
       completedAt: raw.completedAt ?? raw.CompletedAt
     };
   }
@@ -111,43 +322,6 @@
     part.classList.add("exercise-part-complete");
   }
 
-  function savePart(contentSlug, partIndex, answerText) {
-    return fetch(apiUrl("/api/progress/exercise"), {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contentSlug: contentSlug,
-        partIndex: partIndex,
-        answerText: answerText
-      })
-    }).then(function (response) {
-      return response.ok;
-    }).catch(function () {
-      return false;
-    });
-  }
-
-  /** @returns {Promise<{ ok: boolean, status: number }>} */
-  function savePartWithStatus(contentSlug, partIndex, answerText) {
-    return fetch(apiUrl("/api/progress/exercise"), {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contentSlug: contentSlug,
-        partIndex: partIndex,
-        answerText: answerText
-      })
-    })
-      .then(function (response) {
-        return { ok: response.ok, status: response.status };
-      })
-      .catch(function () {
-        return { ok: false, status: 0 };
-      });
-  }
-
   function markPartComplete(contentSlug, partIndex) {
     var root = document.querySelector('.exercise-page[data-content-slug="' + contentSlug + '"]');
     if (!root) return;
@@ -161,7 +335,7 @@
   function loadAnswers(contentSlug) {
     return fetch(apiUrl("/api/progress/exercise/" + encodeURIComponent(contentSlug)), {
       credentials: "include",
-      headers: { Accept: "application/json" }
+      headers: { Accept: "application/json", RequestVerificationToken: verificationToken() }
     }).then(function (response) {
       if (response.status === 401) return [];
       if (!response.ok) return [];
@@ -178,7 +352,7 @@
   function loadVerifications(contentSlug) {
     return fetch(apiUrl("/api/progress/exercise/" + encodeURIComponent(contentSlug) + "/verifications"), {
       credentials: "include",
-      headers: { Accept: "application/json" }
+      headers: { Accept: "application/json", RequestVerificationToken: verificationToken() }
     }).then(function (response) {
       if (response.status === 401) return [];
       if (!response.ok) return [];
@@ -223,8 +397,8 @@
     });
 
     btn.addEventListener("click", function () {
-      var answerText = textarea.value.trim();
-      if (!answerText) {
+      var answerText = textarea.value;
+      if (!answerText.trim()) {
         textarea.focus();
         return;
       }
@@ -232,8 +406,14 @@
       if (isGuest()) return showLoginHint(root);
       if (!contentSlug) return;
 
-      savePartWithStatus(contentSlug, partIndex, answerText).then(function (result) {
-        if (result.ok && textarea.value.trim() === answerText) applySavedPart(part, answerText);
+      btn.disabled = true;
+      var revision = Number(part.dataset.revision || 0);
+      request(endpoint, verificationToken(), { contentSlug, partIndex, answerText, revision }).then(function (result) {
+        btn.disabled = false;
+        if (result.data && Number.isSafeInteger(result.data.revision)) {
+          part.dataset.revision = result.data.revision;
+          if (textarea.value === answerText) applySavedPart(part, answerText);
+        }
         if (result.status === 401) showLoginHint(root);
       });
     });
@@ -247,6 +427,7 @@
       if (part.partIndex === undefined) return;
       var el = root.querySelector('.exercise-part[data-part-index="' + part.partIndex + '"]');
       if (!el) return;
+      el.dataset.revision = part.revision;
       applySavedPart(el, part.answerText || "");
     });
   }
@@ -325,8 +506,12 @@
   global.gf2ExerciseProgress = {
     isGuest: isGuest,
     init: initExerciseProgress,
-    savePart: savePart,
-    savePartWithStatus: savePartWithStatus,
+    verificationToken,
+    track,
+    untrack,
+    saveVersion: id => editors.get(id)?.saveVersion() ?? false,
+    retryDraft: id => editors.get(id)?.flush() ?? false,
+    reload: id => editors.get(id)?.reload() ?? false,
     markExerciseCompleteInNav: markExerciseCompleteInNav,
     markPartComplete: markPartComplete
   };
